@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CrateSync — Spotify Playlist Utility</title>
+  <title>CRATESYNC — Spotify Playlist Studio</title>
 
   <!-- Typography: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,191 +15,165 @@
 
   <style>
     /* ==========================================================================
-       DESIGN TOKENS — EDITORIAL STUDIO UTILITY (DARK & LIGHT)
+       1. DESIGN TOKENS — OBSIDIAN DARK & ARCHIVAL PAPER LIGHT
        ========================================================================== */
     :root,
     [data-theme="dark"] {
-      --bg-canvas: #0B0B0C;
-      --bg-surface: #121214;
-      --bg-hover: #18181B;
-      --bg-subtle: #151518;
-      --border: #242429;
-      --border-strong: #34343B;
-      --text-primary: #F3F3F4;
-      --text-secondary: #8E8E98;
-      --text-muted: #5A5A63;
-      --btn-primary-bg: #F3F3F4;
-      --btn-primary-fg: #0B0B0C;
-      --btn-primary-hover: #DCDCE0;
-      --btn-ghost-hover: #1D1D21;
-      --accent-live: #1DB954;
-      --accent-danger: #E5484D;
-      --accent-danger-bg: rgba(229, 72, 77, 0.1);
-      --accent-warn: #E5A93B;
-      --row-selected: #17171B;
-      --overlay: rgba(0, 0, 0, 0.72);
+      --bg-canvas: #0E0E10;
+      --bg-surface: #141417;
+      --bg-hover: #1C1C21;
+      --bg-subtle: #111114;
+      --border: #26262C;
+      --border-strong: #36363F;
+      --text-primary: #F4F4F5;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --btn-primary-bg: #F4F4F5;
+      --btn-primary-fg: #0E0E10;
+      --btn-primary-hover: #E4E4E7;
+      --status-live: #22C55E;
+      --status-danger: #EF4444;
+      --status-danger-bg: rgba(239, 68, 68, 0.12);
+      --status-star: #EAB308;
+      --row-active: #1C1C22;
+      --overlay: rgba(0, 0, 0, 0.68);
     }
 
     [data-theme="light"] {
-      --bg-canvas: #F8F8F7;
+      --bg-canvas: #F7F7F5;
       --bg-surface: #FFFFFF;
-      --bg-hover: #F2F2EF;
+      --bg-hover: #F1F1EE;
       --bg-subtle: #F4F4F1;
-      --border: #E5E5E2;
-      --border-strong: #CECEC9;
+      --border: #E4E4E0;
+      --border-strong: #CECEC8;
       --text-primary: #111113;
-      --text-secondary: #62626A;
-      --text-muted: #9898A0;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
       --btn-primary-bg: #111113;
       --btn-primary-fg: #FFFFFF;
-      --btn-primary-hover: #2C2C30;
-      --btn-ghost-hover: #ECECE8;
-      --accent-live: #1DB954;
-      --accent-danger: #D9383D;
-      --accent-danger-bg: rgba(217, 56, 61, 0.08);
-      --accent-warn: #B87B14;
-      --row-selected: #F0F0EC;
-      --overlay: rgba(17, 17, 19, 0.45);
+      --btn-primary-hover: #27272A;
+      --status-live: #22C55E;
+      --status-danger: #EF4444;
+      --status-danger-bg: rgba(239, 68, 68, 0.08);
+      --status-star: #EAB308;
+      --row-active: #EFEFEC;
+      --overlay: rgba(17, 17, 19, 0.42);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
 
     html, body {
       margin: 0;
       padding: 0;
+      height: 100%;
       background-color: var(--bg-canvas);
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
     }
 
     .mono {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Scrollbars */
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
 
     /* ==========================================================================
-       LAYOUT & TOP BAR (56px)
+       2. APP SHELL & 52PX TOP BAR
        ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      height: 56px;
+      height: 52px;
+      flex-shrink: 0;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
-      gap: 16px;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 30;
     }
 
-    .brand {
+    .topbar-left, .topbar-right {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-      white-space: nowrap;
     }
 
-    .brand-mark {
-      width: 22px;
-      height: 22px;
-      border: 1px solid var(--border-strong);
-      border-radius: 5px;
+    .wordmark {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    .segmented {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      color: var(--text-primary);
-    }
-
-    .nav-tabs {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      background: var(--bg-subtle);
+      background: var(--bg-canvas);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 3px;
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
     }
 
-    .nav-tab {
+    .seg-btn {
       appearance: none;
       border: none;
       background: transparent;
       color: var(--text-secondary);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      padding: 5px 12px;
-      border-radius: 5px;
+      padding: 4px 12px;
+      border-radius: 4px;
       cursor: pointer;
       transition: color 0.12s ease, background 0.12s ease;
-      white-space: nowrap;
     }
 
-    .nav-tab:hover {
-      color: var(--text-primary);
-    }
-
-    .nav-tab.active {
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
       background: var(--bg-surface);
       color: var(--text-primary);
       box-shadow: 0 0 0 1px var(--border);
     }
 
-    .topbar-right {
+    /* Status Banners (Scope update / 429 countdown / Diagnostics) */
+    .top-banner {
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
     }
 
-    /* Mobile nav bar */
-    .mobile-nav {
-      display: none;
-      position: sticky;
-      top: 56px;
-      z-index: 35;
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-      padding: 8px 12px;
-      overflow-x: auto;
-      gap: 4px;
-    }
-
-    @media (max-width: 768px) {
-      .topbar { padding: 0 12px; }
-      .topbar .nav-tabs { display: none; }
-      .mobile-nav { display: flex; }
-      .mobile-nav .nav-tab { flex: 1; text-align: center; padding: 6px 10px; }
-    }
-
-    /* Main Workspace Container */
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 24px 20px 96px;
-    }
-
-    @media (max-width: 768px) {
-      .container { padding: 16px 12px 96px; }
+    .top-banner.danger {
+      background: var(--status-danger-bg);
+      border-bottom-color: rgba(239, 68, 68, 0.35);
     }
 
     /* ==========================================================================
-       BUTTONS, INPUTS & CONTROLS
+       3. CONTROLS, BUTTONS, INPUTS, SWITCHES
        ========================================================================== */
     .btn {
       appearance: none;
@@ -208,10 +182,10 @@
       justify-content: center;
       gap: 6px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
-      height: 32px;
-      padding: 0 12px;
+      height: 30px;
+      padding: 0 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--bg-surface);
@@ -226,10 +200,7 @@
       border-color: var(--border-strong);
     }
 
-    .btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--btn-primary-bg);
@@ -243,41 +214,38 @@
     }
 
     .btn-danger {
-      color: var(--accent-danger);
+      color: var(--status-danger);
       border-color: var(--border);
       background: var(--bg-surface);
     }
 
     .btn-danger:hover:not(:disabled) {
-      background: var(--accent-danger-bg);
-      border-color: var(--accent-danger);
+      background: var(--status-danger-bg);
+      border-color: var(--status-danger);
     }
 
     .btn-danger-solid {
-      background: var(--accent-danger);
-      border-color: var(--accent-danger);
+      background: var(--status-danger);
+      border-color: var(--status-danger);
       color: #FFFFFF;
     }
 
-    .btn-danger-solid:hover:not(:disabled) {
-      opacity: 0.9;
+    .btn-danger-solid:hover:not(:disabled) { opacity: 0.9; }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
     }
 
-    .btn-icon {
-      width: 32px;
-      padding: 0;
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
     }
 
-    .btn-xs {
-      height: 26px;
-      padding: 0 8px;
-      font-size: 12px;
-    }
-
-    .btn-xs.btn-icon {
-      width: 26px;
-      padding: 0;
-    }
+    .btn-icon { width: 30px; padding: 0; }
+    .btn-xs { height: 24px; padding: 0 7px; font-size: 11.5px; border-radius: 5px; }
+    .btn-xs.btn-icon { width: 24px; padding: 0; }
 
     .input, .select, .textarea {
       font-family: inherit;
@@ -286,57 +254,80 @@
       background: var(--bg-canvas);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       outline: none;
       transition: border-color 0.12s ease;
     }
 
-    .input, .select {
-      height: 32px;
-    }
-
-    .textarea {
-      resize: vertical;
-      min-height: 72px;
-    }
-
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--text-secondary);
-    }
-
-    .input::placeholder, .textarea::placeholder {
-      color: var(--text-muted);
-    }
+    .input, .select { height: 30px; }
+    .textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--text-secondary); }
+    .input::placeholder, .textarea::placeholder { color: var(--text-muted); }
 
     .checkbox {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       accent-color: var(--text-primary);
       cursor: pointer;
       margin: 0;
+      flex-shrink: 0;
     }
 
-    /* Status Indicator */
-    .status-pill {
+    /* Toggle Switch */
+    .switch {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      height: 32px;
-      padding: 0 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 500;
       cursor: pointer;
-      transition: border-color 0.12s ease, color 0.12s ease;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      user-select: none;
     }
 
-    .status-pill:hover {
-      border-color: var(--border-strong);
-      color: var(--text-primary);
+    .switch input { display: none; }
+    .switch-track {
+      width: 30px;
+      height: 17px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      position: relative;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
     }
+
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      transition: transform 0.15s ease;
+    }
+
+    .switch input:checked + .switch-track { background: var(--text-primary); }
+    .switch input:checked + .switch-track::after { transform: translateX(13px); }
+    .switch input:disabled + .switch-track { opacity: 0.4; cursor: not-allowed; }
+
+    /* Status Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .status-pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
 
     .dot {
       width: 7px;
@@ -346,37 +337,125 @@
       flex-shrink: 0;
     }
 
-    .dot.live { background: var(--accent-live); }
-    .dot.demo { background: var(--accent-warn); }
+    .dot.live { background: var(--status-live); }
+    .dot.demo { background: var(--status-star); }
 
     /* ==========================================================================
-       PANELS, TOOLBARS & EDITORIAL TABLES
+       4. WORKSPACE VIEWS (MASTER-DETAIL SPLIT PANE & IMPORT)
        ========================================================================== */
-    .toolbar {
+    .workspace-main {
+      flex: 1;
+      min-height: 0;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .toolbar-group {
+    /* Setup Screen */
+    .setup-wrap {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .setup-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+    }
+
+    .setup-card h1 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .setup-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .field-row { display: flex; gap: 6px; }
+    .field-row .input { flex: 1; }
+
+    /* Split-Pane Library Layout */
+    .split-pane {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(380px, 1.05fr) minmax(380px, 0.95fr);
+      overflow: hidden;
+    }
+
+    .pane-left {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg-canvas);
+      position: relative;
+    }
+
+    .pane-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    /* Mobile / Tablet: Inspector becomes slide-over sheet */
+    @media (max-width: 1023px) {
+      .split-pane { grid-template-columns: 1fr; }
+      .pane-left { border-right: none; }
+      .pane-right {
+        position: fixed;
+        inset: 52px 0 0 0;
+        z-index: 40;
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+        border-left: 1px solid var(--border);
+      }
+      .pane-right.mobile-open { transform: translateX(0); }
+    }
+
+    .pane-toolbar {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    .filter-pills {
+    .filter-group {
       display: inline-flex;
       border: 1px solid var(--border);
       border-radius: 6px;
       overflow: hidden;
-      background: var(--bg-surface);
+      background: var(--bg-canvas);
     }
 
-    .filter-pill {
+    .filter-btn {
       appearance: none;
       border: none;
       border-right: 1px solid var(--border);
@@ -385,76 +464,74 @@
       font-family: inherit;
       font-size: 12px;
       font-weight: 500;
-      height: 30px;
-      padding: 0 11px;
+      height: 28px;
+      padding: 0 9px;
       cursor: pointer;
     }
 
-    .filter-pill:last-child { border-right: none; }
-    .filter-pill:hover { color: var(--text-primary); background: var(--bg-hover); }
-    .filter-pill.active { background: var(--bg-hover); color: var(--text-primary); font-weight: 600; }
+    .filter-btn:last-child { border-right: none; }
+    .filter-btn:hover { color: var(--text-primary); }
+    .filter-btn.active { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; }
 
-    .surface-table {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
+    /* Playlist Rows */
+    .playlist-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 76px;
     }
 
-    .table-header {
+    .pl-row {
       display: grid;
+      grid-template-columns: 18px 18px 22px 36px minmax(0, 1fr) 44px 62px auto;
       align-items: center;
-      gap: 12px;
-      padding: 9px 14px;
+      gap: 8px;
+      padding: 8px 14px;
       border-bottom: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .table-row {
-      display: grid;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
+      cursor: pointer;
       transition: background 0.1s ease;
     }
 
-    .table-row:last-child { border-bottom: none; }
-    .table-row:hover { background: var(--bg-hover); }
-    .table-row.selected { background: var(--row-selected); }
-    .table-row.dragging { opacity: 0.45; }
-    .table-row.drag-over { border-top: 2px solid var(--text-primary); }
+    .pl-row:hover { background: var(--bg-hover); }
+    .pl-row.active { background: var(--row-active); }
+    .pl-row.dragging { opacity: 0.4; }
+    .pl-row.drag-over { border-top: 2px solid var(--text-primary); }
 
-    /* Grid columns for Library */
-    .cols-library {
-      grid-template-columns: 24px 26px 36px minmax(180px, 1fr) 110px 76px auto;
-    }
-
-    /* Grid columns for Organize */
-    .cols-organize {
-      grid-template-columns: 24px 24px 26px 36px minmax(160px, 1fr) 72px auto;
-    }
-
-    @media (max-width: 768px) {
-      .cols-library {
-        grid-template-columns: 22px 24px 32px minmax(0, 1fr) auto;
+    @media (max-width: 640px) {
+      .pl-row {
+        grid-template-columns: 18px 22px 34px minmax(0, 1fr) auto;
       }
-      .cols-library .col-meta,
-      .cols-library .col-count { display: none; }
-
-      .cols-organize {
-        grid-template-columns: 22px 22px 24px minmax(0, 1fr) auto;
-      }
-      .cols-organize .col-cover,
-      .cols-organize .col-count { display: none; }
+      .pl-row .col-drag,
+      .pl-row .col-vis,
+      .pl-row .col-count { display: none; }
     }
 
-    .cover-thumb {
+    .drag-handle {
+      color: var(--text-muted);
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drag-handle.disabled { opacity: 0.2; cursor: default; }
+
+    .star-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 3px;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .star-btn:hover { color: var(--text-primary); }
+    .star-btn.active { color: var(--status-star); }
+
+    .cover {
       width: 36px;
       height: 36px;
       border-radius: 5px;
@@ -464,20 +541,15 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      flex-shrink: 0;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-secondary);
+      flex-shrink: 0;
     }
 
-    .cover-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    .row-title {
+    .pl-name {
       font-weight: 500;
       color: var(--text-primary);
       white-space: nowrap;
@@ -485,227 +557,161 @@
       text-overflow: ellipsis;
     }
 
-    .row-desc {
+    .pl-desc {
       font-size: 12px;
-      color: var(--text-secondary);
+      color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
     }
 
-    .star-btn {
-      appearance: none;
-      background: transparent;
-      border: none;
-      padding: 4px;
-      cursor: pointer;
-      color: var(--text-muted);
+    .badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      font-size: 11px;
+      padding: 1px 6px;
       border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      background: var(--bg-canvas);
     }
 
-    .star-btn:hover { color: var(--text-primary); background: var(--btn-ghost-hover); }
-    .star-btn.active { color: var(--text-primary); }
-
-    .grip-handle {
-      color: var(--text-muted);
-      cursor: grab;
-      display: inline-flex;
+    .row-actions {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 4px 2px;
+      gap: 2px;
+      opacity: 0.25;
+      transition: opacity 0.12s ease;
     }
 
-    .grip-handle:active { cursor: grabbing; }
+    .pl-row:hover .row-actions,
+    .pl-row.active .row-actions { opacity: 1; }
 
-    /* Sticky Action Bar (Bottom or Inline) */
-    .action-bar {
+    @media (hover: none) {
+      .row-actions { opacity: 1; }
+    }
+
+    /* Floating Bottom Bulk Action Bar */
+    .bulk-bar {
       position: fixed;
-      bottom: 18px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 38;
-      width: min(calc(100% - 24px), 880px);
+      z-index: 45;
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 10px 14px;
+      padding: 8px 12px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-
-    .section-caption {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin: 0 0 14px;
+      gap: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      max-width: calc(100% - 24px);
     }
 
     /* ==========================================================================
-       FIRST-VISIT SETUP CARD & MODALS
+       5. RIGHT PANE — LIVE PLAYLIST INSPECTOR
        ========================================================================== */
-    .setup-card {
-      max-width: 480px;
-      margin: 48px auto;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 24px;
-    }
-
-    .setup-card h1 {
-      margin: 0 0 6px;
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .setup-card p {
-      margin: 0 0 20px;
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
-    }
-
-    .field-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .field-row .input { flex: 1; }
-
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 18px 0;
-    }
-
-    /* Modal & Right Drawer */
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: var(--overlay);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 500px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      overflow: hidden;
-      max-height: 90vh;
+    .inspector-empty {
+      flex: 1;
       display: flex;
       flex-direction: column;
-    }
-
-    .modal-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
       align-items: center;
-      justify-content: space-between;
-      font-weight: 600;
-      font-size: 14px;
-    }
-
-    .modal-body {
-      padding: 18px;
-      overflow-y: auto;
-    }
-
-    .modal-footer {
-      padding: 12px 18px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-subtle);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
       gap: 8px;
     }
 
-    /* Right-side Track Arrangement Drawer */
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 55;
-      background: var(--overlay);
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .drawer {
-      width: min(100%, 640px);
-      height: 100%;
-      background: var(--bg-surface);
-      border-left: 1px solid var(--border-strong);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .drawer-header {
+    .inspector-header {
+      flex-shrink: 0;
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 12px;
     }
 
-    .drawer-toolbar {
-      padding: 10px 18px;
+    .inspector-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-meta-grid {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .cover-lg {
+      width: 64px;
+      height: 64px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .cover-lg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .inspector-save-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .track-toolbar {
+      flex-shrink: 0;
+      padding: 8px 18px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-subtle);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 8px;
     }
 
-    .drawer-list {
+    .track-list {
       flex: 1;
       overflow-y: auto;
     }
 
     .track-row {
       display: grid;
-      grid-template-columns: 22px 32px minmax(0, 1fr) 54px auto;
+      grid-template-columns: 18px 28px minmax(0, 1fr) 48px auto;
       align-items: center;
-      gap: 10px;
-      padding: 8px 18px;
+      gap: 8px;
+      padding: 7px 18px;
       border-bottom: 1px solid var(--border);
       font-size: 13px;
     }
 
     .track-row:hover { background: var(--bg-hover); }
-    .track-row.dragging { opacity: 0.45; }
+    .track-row.dragging { opacity: 0.4; }
     .track-row.drag-over { border-top: 2px solid var(--text-primary); }
 
-    .drawer-footer {
-      padding: 12px 18px;
+    .inspector-footer {
+      flex-shrink: 0;
+      padding: 10px 18px;
       border-top: 1px solid var(--border);
       background: var(--bg-subtle);
       display: flex;
@@ -714,12 +720,58 @@
       gap: 10px;
     }
 
-    /* Dropzone */
+    /* Export dropdown menu */
+    .dropdown-wrap { position: relative; display: inline-flex; }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      z-index: 50;
+      min-width: 140px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dropdown-item {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      text-align: left;
+      padding: 6px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover { background: var(--bg-hover); }
+
+    /* ==========================================================================
+       6. IMPORT VIEW
+       ========================================================================== */
+    .import-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .import-container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
     .dropzone {
       border: 1px dashed var(--border-strong);
       border-radius: 8px;
       background: var(--bg-surface);
-      padding: 36px 20px;
+      padding: 32px 20px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.15s ease, background 0.15s ease;
@@ -730,7 +782,38 @@
       background: var(--bg-hover);
     }
 
-    /* Progress Bar */
+    .staged-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .staged-head {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .staged-tracks {
+      border-top: 1px solid var(--border);
+      background: var(--bg-canvas);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .staged-track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
     .progress-track {
       width: 100%;
       height: 4px;
@@ -742,47 +825,86 @@
     .progress-fill {
       height: 100%;
       background: var(--text-primary);
-      transition: width 0.18s ease;
+      transition: width 0.15s ease;
     }
 
-    /* Metadata Spreadsheet */
-    .meta-row {
+    /* ==========================================================================
+       7. MODALS & TOASTS
+       ========================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--overlay);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal.modal-lg { max-width: 820px; }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .batch-row {
       display: grid;
-      grid-template-columns: 16px minmax(160px, 1fr) minmax(200px, 1.4fr) 90px;
+      grid-template-columns: 12px minmax(150px, 1fr) minmax(180px, 1.4fr) 82px;
       align-items: center;
       gap: 10px;
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border);
     }
 
-    @media (max-width: 768px) {
-      .meta-row {
-        grid-template-columns: 14px 1fr;
-        gap: 8px;
-      }
+    @media (max-width: 640px) {
+      .batch-row { grid-template-columns: 10px 1fr; }
     }
 
-    .modified-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: transparent;
-    }
-
-    .modified-dot.on {
-      background: var(--accent-warn);
-    }
-
-    /* Toasts */
     .toast-stack {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
-      z-index: 70;
+      bottom: 16px;
+      right: 16px;
+      z-index: 80;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-width: 340px;
+      max-width: 360px;
       pointer-events: none;
     }
 
@@ -791,358 +913,319 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       color: var(--text-primary);
-      padding: 10px 14px;
+      padding: 9px 12px;
       border-radius: 6px;
       font-size: 12.5px;
       display: flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
+  <div class="app-shell">
 
-  <!-- ==================== TOP BAR (56px) ==================== -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="3" y1="10" x2="21" y2="10" />
-          <line x1="9" y1="10" x2="9" y2="20" />
-        </svg>
-      </span>
-      <span>CrateSync</span>
-    </div>
-
-    <nav id="desktopNav" class="nav-tabs hidden" aria-label="Workspace sections">
-      <button class="nav-tab active" data-tab="library" onclick="switchTab('library')">Library</button>
-      <button class="nav-tab" data-tab="organize" onclick="switchTab('organize')">Organize</button>
-      <button class="nav-tab" data-tab="import" onclick="switchTab('import')">Import</button>
-      <button class="nav-tab" data-tab="metadata" onclick="switchTab('metadata')">Metadata</button>
-    </nav>
-
-    <div class="topbar-right">
-      <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle Light/Dark theme" aria-label="Toggle theme">
-        <svg id="themeIconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-        </svg>
-        <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </button>
-
-      <button class="status-pill" onclick="openAuthModal()" title="Connection settings">
-        <span id="statusDot" class="dot"></span>
-        <span id="statusLabel">Disconnected</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Mobile Navigation -->
-  <nav id="mobileNav" class="mobile-nav hidden" aria-label="Mobile sections">
-    <button class="nav-tab active" data-tab="library" onclick="switchTab('library')">Library</button>
-    <button class="nav-tab" data-tab="organize" onclick="switchTab('organize')">Organize</button>
-    <button class="nav-tab" data-tab="import" onclick="switchTab('import')">Import</button>
-    <button class="nav-tab" data-tab="metadata" onclick="switchTab('metadata')">Metadata</button>
-  </nav>
-
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main class="container">
-
-    <!-- FIRST-VISIT SETUP VIEW -->
-    <section id="setupView" class="setup-card">
-      <h1>Connect Workspace</h1>
-      <p>Client-side Spotify playlist manager. Export, import, reorder, favorite, and batch-edit directly from your browser.</p>
-
-      <div class="field">
-        <label for="setupClientId">Spotify Client ID</label>
-        <input id="setupClientId" class="input mono" style="width:100%" type="text" placeholder="32-character Client ID" />
-      </div>
-
-      <div class="field">
-        <label for="setupRedirectUri">Redirect URI</label>
-        <div class="field-row">
-          <input id="setupRedirectUri" class="input mono" type="text" />
-          <button class="btn" onclick="copyUriFrom('setupRedirectUri')">Copy</button>
-        </div>
-        <div id="setupFileWarn" class="hidden" style="font-size:11.5px;color:var(--accent-warn);margin-top:6px;">
-          Spotify requires https:// or http://127.0.0.1:port (file:// URLs are blocked).
-        </div>
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:16px;">
-        <button class="btn btn-primary" style="flex:1" onclick="startSpotifyAuth('setup')">Connect Spotify</button>
-        <button class="btn" onclick="enterDemoMode()">Open Demo Workspace</button>
-      </div>
-    </section>
-
-    <!-- ACTIVE WORKSPACE -->
-    <section id="workspaceView" class="hidden">
-
-      <!-- ==================== TAB 1: LIBRARY & EXPORT ==================== -->
-      <div id="panel-library" class="tab-panel">
-        <div class="toolbar">
-          <div class="toolbar-group" style="flex:1;min-width:220px;">
-            <input id="libSearch" class="input" style="flex:1;max-width:300px;" type="text" placeholder="Search playlists..." oninput="renderLibrary()" />
-            <div class="filter-pills" role="group" aria-label="Filter playlists">
-              <button class="filter-pill active" data-filter="all" onclick="setLibraryFilter('all')">All</button>
-              <button class="filter-pill" data-filter="favorites" onclick="setLibraryFilter('favorites')">Favorites</button>
-              <button class="filter-pill" data-filter="owned" onclick="setLibraryFilter('owned')">Owned</button>
-            </div>
-          </div>
-
-          <div class="toolbar-group">
-            <select id="libSort" class="select" onchange="setLibrarySort(this.value)">
-              <option value="custom">Sort: Custom Order</option>
-              <option value="favorites">Sort: Favorites First</option>
-              <option value="name">Sort: Name (A-Z)</option>
-              <option value="tracks">Sort: Tracks (High-Low)</option>
-            </select>
-            <button class="btn" onclick="refreshLibrary()" title="Reload from Spotify">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" />
-              </svg>
-              Refresh
-            </button>
-          </div>
-        </div>
-
-        <div class="surface-table">
-          <div class="table-header cols-library">
-            <input id="libSelectAll" type="checkbox" class="checkbox" onchange="toggleSelectAllLibrary(this.checked)" aria-label="Select all visible playlists" />
-            <span></span>
-            <span></span>
-            <span>Playlist</span>
-            <span class="col-meta">Visibility</span>
-            <span class="col-count" style="text-align:right;">Tracks</span>
-            <span style="text-align:right;">Actions</span>
-          </div>
-          <div id="libraryRows"></div>
-        </div>
-      </div>
-
-      <!-- ==================== TAB 2: ORGANIZE ==================== -->
-      <div id="panel-organize" class="tab-panel hidden">
-        <p class="section-caption">Track order &amp; deletions sync directly to Spotify. Favorites &amp; library arrangement persist locally and in JSON exports.</p>
-
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;">
-              <input id="pinFavsToggle" type="checkbox" class="checkbox" onchange="togglePinFavorites(this.checked)" />
-              Pin Favorites to Top
-            </label>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;margin-left:8px;">
-              <input id="orgFavOnlyToggle" type="checkbox" class="checkbox" onchange="renderOrganize()" />
-              Favorites Only
-            </label>
-          </div>
-
-          <div class="toolbar-group">
-            <button class="btn btn-xs" onclick="applyQuickOrder('az')">A-Z</button>
-            <button class="btn btn-xs" onclick="applyQuickOrder('tracks')">Track Count</button>
-            <button class="btn btn-xs" onclick="applyQuickOrder('favorites')">Favorites First</button>
-            <button class="btn btn-xs" onclick="applyQuickOrder('reset')">Reset Order</button>
-            <button id="bulkDeleteBtn" class="btn btn-xs btn-danger" disabled onclick="openDeleteModalFromSelection()">Delete Selected (0)</button>
-          </div>
-        </div>
-
-        <div class="surface-table">
-          <div class="table-header cols-organize">
-            <input id="orgSelectAll" type="checkbox" class="checkbox" onchange="toggleSelectAllOrganize(this.checked)" aria-label="Select all deletable playlists" />
-            <span></span>
-            <span></span>
-            <span class="col-cover"></span>
-            <span>Playlist</span>
-            <span class="col-count" style="text-align:right;">Tracks</span>
-            <span style="text-align:right;">Arrange / Delete</span>
-          </div>
-          <div id="organizeRows"></div>
-        </div>
-      </div>
-
-      <!-- ==================== TAB 3: IMPORT ==================== -->
-      <div id="panel-import" class="tab-panel hidden">
-        <div id="dropzone" class="dropzone" onclick="document.getElementById('importFileInput').click()">
-          <input id="importFileInput" type="file" multiple accept=".csv,.json,.m3u,.m3u8,.txt,.zip" class="hidden" />
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-secondary);margin-bottom:8px;">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <div style="font-weight:500;margin-bottom:4px;">Drop playlist files or ZIP archives</div>
-          <div class="mono" style="font-size:12px;color:var(--text-secondary);">.csv  .json  .m3u  .m3u8  .txt  .zip</div>
-        </div>
-
-        <div id="importQueueSection" class="hidden" style="margin-top:18px;">
-          <div class="toolbar">
-            <div style="font-weight:500;">Staging Queue (<span id="importQueueCount" class="mono">0</span>)</div>
-            <div class="toolbar-group">
-              <button class="btn" onclick="clearImportQueue()">Clear Queue</button>
-              <button id="runImportBtn" class="btn btn-primary" onclick="runBulkImport()">Import All to Spotify</button>
-            </div>
-          </div>
-
-          <div id="importProgressBox" class="hidden" style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
-              <span id="importStatusText">Importing...</span>
-              <span class="mono" style="color:var(--text-secondary);">Matched: <span id="impMatched">0</span> / Unmatched: <span id="impUnmatched">0</span></span>
-            </div>
-            <div class="progress-track"><div id="importProgressFill" class="progress-fill" style="width:0%"></div></div>
-            <div id="unmatchedBar" class="hidden" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
-              <span>Some tracks could not be matched automatically.</span>
-              <button class="btn btn-xs" onclick="downloadUnmatchedCsv()">Download unmatched_tracks.csv</button>
-            </div>
-          </div>
-
-          <div id="importQueueList" class="surface-table"></div>
-        </div>
-      </div>
-
-      <!-- ==================== TAB 4: METADATA EDITOR ==================== -->
-      <div id="panel-metadata" class="tab-panel hidden">
-        <p class="section-caption">Inline batch editor for owned playlists. Modified rows are marked with an indicator dot.</p>
-
-        <div class="surface-table">
-          <div class="meta-row" style="background:var(--bg-subtle);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);">
-            <span></span>
-            <span>Name</span>
-            <span>Description</span>
-            <span>Visibility</span>
-          </div>
-          <div id="metadataRows"></div>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <!-- ==================== STICKY BATCH EXPORT BAR ==================== -->
-  <div id="exportBar" class="action-bar hidden">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span id="exportSelectedLabel" class="mono" style="font-size:12px;font-weight:500;">0 selected</span>
-      <button class="btn btn-xs" onclick="clearSelection()">Clear</button>
-    </div>
-    <div class="toolbar-group">
-      <select id="exportFormat" class="select">
-        <option value="zip-csv">ZIP (CSV + metadata.json)</option>
-        <option value="single-json">Single Combined JSON</option>
-        <option value="csv">Combined CSV</option>
-        <option value="m3u8">ZIP of M3U8 files</option>
-      </select>
-      <button id="exportRunBtn" class="btn btn-primary" onclick="exportSelectedPlaylists()">Export Selected</button>
-    </div>
-  </div>
-
-  <!-- ==================== STICKY METADATA SAVE BAR ==================== -->
-  <div id="metadataSaveBar" class="action-bar hidden">
-    <span id="metaUnsavedLabel" class="mono" style="font-size:12px;font-weight:500;">0 unsaved changes</span>
-    <div class="toolbar-group">
-      <button class="btn" onclick="revertMetadataDrafts()">Revert All</button>
-      <button id="metaSaveBtn" class="btn btn-primary" onclick="saveMetadataDrafts()">Save Changes to Spotify</button>
-    </div>
-  </div>
-
-  <!-- ==================== TRACK ARRANGEMENT DRAWER ==================== -->
-  <div id="trackDrawerBackdrop" class="drawer-backdrop hidden" onclick="if(event.target===this) closeTrackDrawer()">
-    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
-      <div class="drawer-header">
-        <div style="min-width:0;">
-          <div id="drawerTitle" style="font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Playlist Tracks</div>
-          <div id="drawerSubtitle" class="mono" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">0 tracks</div>
-        </div>
-        <button class="btn btn-xs btn-icon" onclick="closeTrackDrawer()" aria-label="Close drawer">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    <!-- ==================== 52PX TOP BAR ==================== -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="wordmark">CRATESYNC</span>
+        <button class="status-pill" onclick="openAuthModal()" title="Account & Connection">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusLabel">Disconnected</span>
         </button>
       </div>
 
-      <div class="drawer-toolbar">
-        <span style="font-size:11.5px;color:var(--text-muted);margin-right:4px;">Arrange:</span>
-        <button class="btn btn-xs" onclick="arrangeTracks('title')">Title</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('artist')">Artist</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('album')">Album</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('duration')">Duration</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('reverse')">Reverse</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('shuffle')">Shuffle</button>
-        <button class="btn btn-xs" onclick="arrangeTracks('dedupe')">Deduplicate</button>
-      </div>
+      <nav id="mainNav" class="segmented hidden" aria-label="Workspace views">
+        <button class="seg-btn active" data-view="library" onclick="switchView('library')">Library</button>
+        <button class="seg-btn" data-view="import" onclick="switchView('import')">Import</button>
+      </nav>
 
-      <div id="drawerList" class="drawer-list"></div>
-
-      <div class="drawer-footer">
-        <span id="drawerDirtyStatus" class="mono" style="font-size:12px;color:var(--text-secondary);">No unsaved changes</span>
-        <div class="toolbar-group">
-          <button id="drawerDiscardBtn" class="btn btn-xs" disabled onclick="discardTrackChanges()">Discard</button>
-          <button id="drawerSaveBtn" class="btn btn-xs btn-primary" disabled onclick="saveTrackArrangement()">Save Arrangement to Spotify</button>
-        </div>
+      <div class="topbar-right">
+        <button id="topBatchBtn" class="btn hidden" onclick="openBatchEditModal()">Batch Edit</button>
+        <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle Dark / Light Theme" aria-label="Toggle theme">
+          <svg id="iconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="btn btn-icon" onclick="openAuthModal()" title="Connection Settings" aria-label="Connection settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        </button>
       </div>
+    </header>
+
+    <!-- ==================== SCOPE / RATE LIMIT BANNERS ==================== -->
+    <div id="scopeBanner" class="top-banner hidden">
+      <span>Permissions updated — Reconnect Spotify to enable playlist deletion &amp; full editing.</span>
+      <button class="btn btn-xs btn-primary" onclick="reconnectSpotify()">Reconnect Spotify</button>
     </div>
+
+    <div id="rateLimitBanner" class="top-banner hidden">
+      <span id="rateLimitText" class="mono">Rate limited — retrying shortly...</span>
+    </div>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace-main">
+
+      <!-- FIRST-VISIT SETUP SCREEN -->
+      <section id="setupScreen" class="setup-wrap">
+        <div class="setup-card">
+          <h1>Connect Spotify Studio</h1>
+          <p>Zero-backend playlist utility. Organize, delete, arrange tracks, export, and bulk import directly from your browser.</p>
+
+          <div class="field">
+            <label for="setupClientId">Spotify Client ID</label>
+            <input id="setupClientId" class="input mono" style="width:100%;" type="text" placeholder="32-character Client ID" />
+          </div>
+
+          <div class="field">
+            <label for="setupRedirectUri">Redirect URI</label>
+            <div class="field-row">
+              <input id="setupRedirectUri" class="input mono" type="text" />
+              <button class="btn" onclick="copyUri('setupRedirectUri')">Copy</button>
+            </div>
+            <div id="setupUriWarn" class="hidden" style="font-size:11.5px;color:var(--status-danger);margin-top:5px;">
+              Spotify blocks file:// and localhost. Use https:// or http://127.0.0.1:port.
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="startSpotifyAuth('setup')">Connect Spotify</button>
+            <button class="btn" onclick="enterDemoMode()">Try Demo Mode</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY SPLIT-PANE VIEW -->
+      <section id="view-library" class="split-pane hidden">
+
+        <!-- LEFT PANE: PLAYLIST LIST -->
+        <div class="pane-left">
+          <div class="pane-toolbar">
+            <input id="libSelectAll" type="checkbox" class="checkbox" onchange="toggleSelectAll(this.checked)" title="Select all visible" />
+            <input id="libSearch" class="input" style="flex:1;min-width:130px;" type="text" placeholder="Search playlists ( / )" oninput="renderLibrary()" />
+            <div class="filter-group" role="group" aria-label="Filter playlists">
+              <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+              <button class="filter-btn" data-filter="favorites" onclick="setFilter('favorites')">Favorites</button>
+              <button class="filter-btn" data-filter="owned" onclick="setFilter('owned')">Owned</button>
+            </div>
+            <select id="libSort" class="select" onchange="setSort(this.value)" aria-label="Sort playlists">
+              <option value="custom">Custom Order</option>
+              <option value="az">A–Z</option>
+              <option value="tracks">Most Tracks</option>
+              <option value="favorites">Favorites First</option>
+              <option value="reset">Reset Order</option>
+            </select>
+            <button class="btn btn-icon" onclick="refreshLibrary()" title="Refresh from Spotify" aria-label="Refresh">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            </button>
+          </div>
+
+          <div id="playlistList" class="playlist-scroll"></div>
+        </div>
+
+        <!-- RIGHT PANE: LIVE PLAYLIST INSPECTOR -->
+        <aside id="inspectorPane" class="pane-right">
+          <div id="inspectorEmpty" class="inspector-empty">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            <div style="font-size:13px;color:var(--text-secondary);">Select a playlist to inspect details, arrange tracks, export, or delete.</div>
+          </div>
+
+          <div id="inspectorContent" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+            <!-- Details Header -->
+            <div class="inspector-header">
+              <div class="inspector-top-row">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button class="btn btn-xs btn-ghost" id="mobileBackBtn" onclick="closeMobileInspector()" style="display:none;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="15 18 9 12 15 6"/></svg>
+                    Back
+                  </button>
+                  <span id="inspOwnerBadge" class="badge">Owned</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button id="inspFavBtn" class="star-btn" onclick="toggleInspectorFavorite()" title="Favorite"></button>
+                  <div class="dropdown-wrap">
+                    <button class="btn btn-xs" onclick="toggleExportMenu(event)">Export</button>
+                    <div id="inspExportMenu" class="dropdown-menu hidden">
+                      <button class="dropdown-item" onclick="exportSingleInspector('csv')">Export CSV</button>
+                      <button class="dropdown-item" onclick="exportSingleInspector('json')">Export JSON</button>
+                      <button class="dropdown-item" onclick="exportSingleInspector('m3u8')">Export M3U8</button>
+                    </div>
+                  </div>
+                  <button id="inspDeleteBtn" class="btn btn-xs btn-danger" onclick="openDeleteModal([state.activePlaylistId])">Delete Playlist</button>
+                </div>
+              </div>
+
+              <div class="inspector-meta-grid">
+                <div id="inspCover" class="cover-lg">PL</div>
+                <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+                  <input id="inspName" class="input" style="width:100%;font-weight:500;" type="text" placeholder="Playlist name" oninput="onInspectorMetaInput()" />
+                  <textarea id="inspDesc" class="textarea" style="width:100%;min-height:48px;" placeholder="Description (optional)" oninput="onInspectorMetaInput()"></textarea>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                    <label class="switch">
+                      <input id="inspPublic" type="checkbox" onchange="onInspectorMetaInput()" />
+                      <span class="switch-track"></span>
+                      <span id="inspPublicLabel">Public</span>
+                    </label>
+                    <span id="inspStats" class="mono" style="font-size:11.5px;color:var(--text-muted);">0 tracks</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="inspMetaSaveBar" class="inspector-save-bar hidden">
+                <span style="color:var(--text-secondary);">Unsaved details</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-xs" onclick="discardInspectorMeta()">Discard</button>
+                  <button id="inspMetaSaveBtn" class="btn btn-xs btn-primary" onclick="saveInspectorMeta()">Save Details</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tracklist Toolbar -->
+            <div class="track-toolbar">
+              <input id="trackFilter" class="input" style="height:26px;font-size:12px;width:160px;" type="text" placeholder="Filter tracks..." oninput="renderInspectorTracks()" />
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                <select id="trackSortSelect" class="select" style="height:24px;font-size:11.5px;padding:0 6px;" onchange="arrangeTracks(this.value); this.value='';">
+                  <option value="">Sort...</option>
+                  <option value="title">Title</option>
+                  <option value="artist">Artist</option>
+                  <option value="album">Album</option>
+                  <option value="duration">Duration</option>
+                </select>
+                <button class="btn btn-xs" onclick="arrangeTracks('reverse')">Reverse</button>
+                <button class="btn btn-xs" onclick="arrangeTracks('shuffle')">Shuffle</button>
+                <button class="btn btn-xs" onclick="arrangeTracks('dedupe')">Deduplicate</button>
+              </div>
+            </div>
+
+            <!-- Tracks List -->
+            <div id="inspectorTrackList" class="track-list"></div>
+
+            <!-- Sticky Save Track Changes Bar -->
+            <div id="inspTrackSaveBar" class="inspector-footer hidden">
+              <span class="mono" style="font-size:12px;color:var(--text-secondary);">Track arrangement modified</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs" onclick="revertInspectorTracks()">Revert</button>
+                <button id="inspTrackSaveBtn" class="btn btn-xs btn-primary" onclick="saveInspectorTracks()">Save Track Changes</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- IMPORT VIEW -->
+      <section id="view-import" class="import-wrap hidden">
+        <div class="import-container">
+          <div id="dropzone" class="dropzone" onclick="document.getElementById('importFileInput').click()">
+            <input id="importFileInput" type="file" multiple accept=".csv,.json,.m3u,.m3u8,.txt,.zip" class="hidden" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-secondary);margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div style="font-weight:500;margin-bottom:3px;">Drop playlist files or ZIP archives</div>
+            <div class="mono" style="font-size:11.5px;color:var(--text-muted);">.csv  .json  .m3u  .m3u8  .txt  .zip</div>
+          </div>
+
+          <div id="importQueueWrap" class="hidden" style="margin-top:16px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+              <div style="font-weight:500;">Staged Playlists (<span id="importCount" class="mono">0</span>)</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button class="btn btn-xs" onclick="setAllStagedPublic(true)">All Public</button>
+                <button class="btn btn-xs" onclick="setAllStagedPublic(false)">All Private</button>
+                <select class="select" style="height:24px;font-size:11.5px;padding:0 6px;" onchange="setAllStagedMode(this.value); this.value='';">
+                  <option value="">Set All Target...</option>
+                  <option value="create">Create New</option>
+                  <option value="append">Append to Existing</option>
+                  <option value="replace">Replace Existing</option>
+                </select>
+                <button class="btn btn-xs" onclick="clearImportQueue()">Clear All</button>
+                <button id="retryFailedBtn" class="btn btn-xs hidden" onclick="runBulkImport(true)">Retry Failed</button>
+                <button id="runImportBtn" class="btn btn-xs btn-primary" onclick="runBulkImport(false)">Import All to Spotify</button>
+              </div>
+            </div>
+
+            <div id="importProgressPanel" class="hidden" style="background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+                <span id="importProgressLabel">Preparing...</span>
+                <span class="mono" style="color:var(--text-secondary);">Matched <span id="impMatched">0</span> / Unmatched <span id="impUnmatched">0</span></span>
+              </div>
+              <div class="progress-track"><div id="importProgressFill" class="progress-fill" style="width:0%"></div></div>
+              <div id="unmatchedRow" class="hidden" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+                <span>Some tracks could not be matched automatically.</span>
+                <button class="btn btn-xs" onclick="downloadUnmatchedCsv()">Download Unmatched Tracks CSV</button>
+              </div>
+            </div>
+
+            <div id="stagedList"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== FLOATING BULK ACTION BAR ==================== -->
+  <div id="bulkBar" class="bulk-bar hidden">
+    <span id="bulkCountLabel" class="mono" style="font-size:12px;font-weight:500;padding-right:4px;">0 selected</span>
+    <button class="btn btn-xs" onclick="bulkExport('zip-csv')">Export ZIP</button>
+    <button class="btn btn-xs" onclick="bulkExport('single-json')">Export JSON</button>
+    <button class="btn btn-xs" onclick="openBatchEditModal(true)">Batch Edit</button>
+    <button class="btn btn-xs" onclick="bulkToggleFavorite()">Favorite</button>
+    <button id="bulkDeleteBtn" class="btn btn-xs btn-danger-solid" onclick="openDeleteFromSelection()">Delete (0)</button>
+    <button class="btn btn-xs btn-ghost" onclick="clearSelection()">Clear</button>
   </div>
 
   <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
-  <div id="deleteModalBackdrop" class="backdrop hidden" onclick="if(event.target===this) closeDeleteModal()">
+  <div id="deleteModal" class="backdrop hidden" onclick="if(event.target===this) closeDeleteModal()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
       <div class="modal-header">
-        <span id="deleteModalTitle">Confirm Deletion</span>
-        <button class="btn btn-xs btn-icon" onclick="closeDeleteModal()" aria-label="Close">
+        <span id="deleteModalTitle">Delete / Unfollow Playlists</span>
+        <button class="btn btn-xs btn-icon btn-ghost" onclick="closeDeleteModal()" aria-label="Close">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary);">
-          The following playlists will be removed from your Spotify library or unfollowed:
+        <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-secondary);">
+          Spotify will remove or unfollow these playlists from your library. Owned playlists remain recoverable for 90 days in your Spotify Account settings.
         </p>
-        <div id="deleteList" style="border:1px solid var(--border);border-radius:6px;max-height:220px;overflow-y:auto;margin-bottom:14px;"></div>
-        <button id="backupBeforeDeleteBtn" class="btn" style="width:100%;" onclick="exportBackupBeforeDelete()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Export Backup ZIP before deleting
-        </button>
+        <div id="deletePreviewList" style="border:1px solid var(--border);border-radius:6px;max-height:200px;overflow-y:auto;margin-bottom:12px;"></div>
+        <button id="backupBeforeDeleteBtn" class="btn" style="width:100%;" onclick="backupBeforeDelete()">Download Backup ZIP First</button>
       </div>
       <div class="modal-footer">
         <button class="btn" onclick="closeDeleteModal()">Cancel</button>
-        <button id="confirmDeleteBtn" class="btn btn-danger-solid" onclick="executeDeletePlaylists()">Delete / Unfollow</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger-solid" onclick="executeDelete()">Delete / Unfollow</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== SINGLE EDIT MODAL ==================== -->
-  <div id="editModalBackdrop" class="backdrop hidden" onclick="if(event.target===this) closeEditModal()">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <!-- ==================== BATCH METADATA EDITOR MODAL ==================== -->
+  <div id="batchModal" class="backdrop hidden" onclick="if(event.target===this) closeBatchEditModal()">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
       <div class="modal-header">
-        <span id="editModalTitle">Edit Playlist</span>
-        <button class="btn btn-xs btn-icon" onclick="closeEditModal()" aria-label="Close">
+        <span id="batchModalTitle">Batch Metadata Editor</span>
+        <button class="btn btn-xs btn-icon btn-ghost" onclick="closeBatchEditModal()" aria-label="Close">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="modal-body">
-        <input type="hidden" id="editModalId" />
-        <div class="field">
-          <label for="editModalName">Name</label>
-          <input id="editModalName" class="input" style="width:100%;" type="text" />
+      <div class="modal-body" style="padding:0;">
+        <div class="batch-row" style="background:var(--bg-subtle);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);">
+          <span></span>
+          <span>Name</span>
+          <span>Description</span>
+          <span>Public</span>
         </div>
-        <div class="field">
-          <label for="editModalDesc">Description</label>
-          <textarea id="editModalDesc" class="textarea" style="width:100%;"></textarea>
-        </div>
-        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
-          <input id="editModalPublic" type="checkbox" class="checkbox" />
-          Public playlist
-        </label>
+        <div id="batchRows"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn" onclick="closeEditModal()">Cancel</button>
-        <button id="editModalSaveBtn" class="btn btn-primary" onclick="saveSingleEdit()">Save Changes</button>
+        <span id="batchDirtyCount" class="mono" style="margin-right:auto;font-size:12px;color:var(--text-secondary);">0 modified</span>
+        <button class="btn" onclick="closeBatchEditModal()">Close</button>
+        <button id="batchSaveBtn" class="btn btn-primary" disabled onclick="saveBatchMetadata()">Save All Changes (0)</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== AUTH & CONNECTION MODAL ==================== -->
-  <div id="authModalBackdrop" class="backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
+  <!-- ==================== CONNECTION / AUTH MODAL ==================== -->
+  <div id="authModal" class="backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
       <div class="modal-header">
-        <span id="authModalTitle">Connection &amp; Workspace</span>
-        <button class="btn btn-xs btn-icon" onclick="closeAuthModal()" aria-label="Close">
+        <span id="authModalTitle">Spotify Connection</span>
+        <button class="btn btn-xs btn-icon btn-ghost" onclick="closeAuthModal()" aria-label="Close">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -1155,13 +1238,16 @@
           <label for="modalRedirectUri">Redirect URI</label>
           <div class="field-row">
             <input id="modalRedirectUri" class="input mono" type="text" />
-            <button class="btn" onclick="copyUriFrom('modalRedirectUri')">Copy</button>
+            <button class="btn" onclick="copyUri('modalRedirectUri')">Copy</button>
+          </div>
+          <div id="modalUriWarn" class="hidden" style="font-size:11.5px;color:var(--status-danger);margin-top:5px;">
+            Spotify blocks file:// and localhost. Use https:// or http://127.0.0.1:port.
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
-          <button class="btn btn-primary" style="flex:1;" onclick="startSpotifyAuth('modal')">Connect Spotify</button>
-          <button class="btn" onclick="enterDemoMode(); closeAuthModal();">Demo Workspace</button>
-          <button id="modalDisconnectBtn" class="btn btn-danger hidden" onclick="disconnectWorkspace(); closeAuthModal();">Disconnect</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="startSpotifyAuth('modal')">Connect / Reconnect Spotify</button>
+          <button class="btn" onclick="enterDemoMode(); closeAuthModal();">Try Demo Mode</button>
+          <button id="modalDisconnectBtn" class="btn btn-danger hidden" onclick="disconnect(); closeAuthModal();">Disconnect</button>
         </div>
       </div>
     </div>
@@ -1170,95 +1256,141 @@
   <!-- ==================== TOAST STACK ==================== -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
-    /* ========================================================================
-       1. STATE & PERSISTENCE
-       ======================================================================== */
-    const SPOTIFY_SCOPES = [
+    /* ==========================================================================
+       1. CONSTANTS & APPLICATION STATE
+       ========================================================================== */
+    const REQUIRED_SCOPES = [
       'playlist-read-private',
       'playlist-read-collaborative',
       'playlist-modify-public',
       'playlist-modify-private',
-      'user-library-read'
-    ].join(' ');
+      'user-library-read',
+      'user-library-modify',
+      'user-follow-modify',
+    ];
+    const SPOTIFY_SCOPE_STR = REQUIRED_SCOPES.join(' ');
 
     const state = {
       demoMode: false,
       user: null,
       playlists: [],
       demoTracks: {},
-      activeTab: 'library',
-      // Library controls
-      libFilter: 'all',
-      libSort: 'custom',
+      view: 'library',
+      filter: 'all',
+      sort: 'custom',
       selectedIds: new Set(),
-      // Organize persistence (localStorage)
-      favorites: new Set(JSON.parse(localStorage.getItem('cratesync_favorites') || '[]')),
-      customOrder: JSON.parse(localStorage.getItem('cratesync_order') || '[]'),
-      pinFavorites: localStorage.getItem('cratesync_pin_favs') === 'true',
-      // Track Drawer
-      drawerPlaylistId: null,
-      drawerTracks: [],
-      drawerOriginalTracks: [],
-      drawerDirty: false,
+      favorites: new Set(),
+      customOrder: [],
+      // Inspector
+      activePlaylistId: null,
+      inspMetaDirty: false,
+      inspTracks: [],
+      inspOriginalTracks: [],
+      inspTracksDirty: false,
       // Delete modal
       pendingDeleteIds: [],
+      // Batch metadata modal
+      batchDrafts: {},
+      batchTargetIds: null,
       // Import staging
-      stagedImports: [],
-      unmatchedTracks: [],
-      // Metadata drafts
-      metaDrafts: {},
+      staged: [],
+      unmatched: [],
+      searchCache: new Map(),
       // Drag state
-      dragPlaylistId: null,
+      dragPlId: null,
       dragTrackIdx: null,
     };
 
-    function persistOrgPrefs() {
-      localStorage.setItem('cratesync_favorites', JSON.stringify(Array.from(state.favorites)));
-      localStorage.setItem('cratesync_order', JSON.stringify(state.customOrder));
-      localStorage.setItem('cratesync_pin_favs', String(state.pinFavorites));
+    /* ==========================================================================
+       2. STORAGE (USER-KEYED FAVORITES & CUSTOM ORDER)
+       ========================================================================== */
+    function userStorageKey() {
+      return state.demoMode ? 'demo' : (state.user?.id || 'anon');
     }
 
-    /* ========================================================================
-       2. UTILITIES
-       ======================================================================== */
-    function escapeHtml(s) {
+    function loadUserPrefs() {
+      const k = userStorageKey();
+      try {
+        state.favorites = new Set(JSON.parse(localStorage.getItem(`cratesync_favs_${k}`) || '[]'));
+        state.customOrder = JSON.parse(localStorage.getItem(`cratesync_order_${k}`) || '[]');
+      } catch {
+        state.favorites = new Set();
+        state.customOrder = [];
+      }
+    }
+
+    function saveUserPrefs() {
+      const k = userStorageKey();
+      localStorage.setItem(`cratesync_favs_${k}`, JSON.stringify(Array.from(state.favorites)));
+      localStorage.setItem(`cratesync_order_${k}`, JSON.stringify(state.customOrder));
+    }
+
+    function syncCustomOrder() {
+      const ids = state.playlists.map(p => p.id);
+      const existing = state.customOrder.filter(id => ids.includes(id));
+      const added = ids.filter(id => !existing.includes(id));
+      state.customOrder = [...existing, ...added];
+      saveUserPrefs();
+    }
+
+    /* ==========================================================================
+       3. UTILITIES
+       ========================================================================== */
+    function esc(s) {
       if (s === null || s === undefined) return '';
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    function formatDuration(ms) {
-      const totalSec = Math.floor((ms || 0) / 1000);
-      const m = Math.floor(totalSec / 60);
-      const s = totalSec % 60;
-      return `${m}:${String(s).padStart(2, '0')}`;
+    function sanitizeDescription(s) {
+      return (s || '').replace(/[\r\n]+/g, ' ').trim();
     }
 
-    function sanitizeFilename(name) {
-      return (name || 'playlist').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim().slice(0, 100) || 'playlist';
+    function sanitizeFilename(s) {
+      return (s || 'playlist').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim().slice(0, 100) || 'playlist';
     }
 
-    function sleep(ms) {
-      return new Promise(r => setTimeout(r, ms));
+    function fmtMs(ms) {
+      const sec = Math.floor((ms || 0) / 1000);
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     }
 
-    function showToast(msg, kind = 'info') {
+    function fmtTotalMs(ms) {
+      const mins = Math.round((ms || 0) / 60000);
+      if (mins < 60) return `${mins} min`;
+      return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    }
+
+    function monogram(name) {
+      const w = (name || 'P').trim().split(/\s+/);
+      return ((w[0]?.[0] || 'P') + (w[1]?.[0] || '')).toUpperCase();
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function showToast(msg, kind = 'info', actionBtn = null) {
       const stack = document.getElementById('toastStack');
       const el = document.createElement('div');
       el.className = 'toast';
-      const dotColor = kind === 'success' ? 'var(--accent-live)' : kind === 'error' ? 'var(--accent-danger)' : kind === 'warn' ? 'var(--accent-warn)' : 'var(--text-secondary)';
-      el.innerHTML = `<span class="dot" style="background:${dotColor}"></span><span>${escapeHtml(msg)}</span>`;
+      const color = kind === 'success' ? 'var(--status-live)' : kind === 'error' ? 'var(--status-danger)' : kind === 'warn' ? 'var(--status-star)' : 'var(--text-muted)';
+      el.innerHTML = `<span class="dot" style="background:${color}"></span><span style="flex:1;">${esc(msg)}</span>`;
+      if (actionBtn) {
+        const b = document.createElement('button');
+        b.className = 'btn btn-xs btn-primary';
+        b.textContent = actionBtn.label;
+        b.onclick = () => { actionBtn.onClick(); el.remove(); };
+        el.appendChild(b);
+      }
       stack.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
         el.style.transition = 'opacity 0.2s ease';
         setTimeout(() => el.remove(), 220);
-      }, 3400);
+      }, actionBtn ? 7000 : 3600);
     }
 
-    function copyUriFrom(inputId) {
-      const val = document.getElementById(inputId).value.trim();
+    function copyUri(id) {
+      const val = document.getElementById(id).value.trim();
       const ta = document.createElement('textarea');
       ta.value = val;
       ta.style.position = 'fixed';
@@ -1285,13 +1417,12 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    /* RFC 4180 CSV */
     function serializeCSV(headers, rows) {
-      const esc = v => {
+      const q = v => {
         const s = v === null || v === undefined ? '' : String(v);
         return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
-      return '\uFEFF' + [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');
+      return '\uFEFF' + [headers.map(q).join(','), ...rows.map(r => r.map(q).join(','))].join('\r\n');
     }
 
     function parseCSV(text) {
@@ -1322,24 +1453,33 @@
       return rows;
     }
 
-    /* ========================================================================
-       3. THEME TOGGLE
-       ======================================================================== */
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('cratesync_theme', theme);
-      document.getElementById('themeIconSun').classList.toggle('hidden', theme !== 'dark');
-      document.getElementById('themeIconMoon').classList.toggle('hidden', theme === 'dark');
+    function starSvg(filled) {
+      return filled
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    }
+
+    function isOwned(pl) {
+      return Boolean(pl && !pl.isLikedSongs && state.user && pl.owner?.id === state.user.id);
+    }
+
+    /* ==========================================================================
+       4. THEME
+       ========================================================================== */
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('cratesync_theme', t);
+      document.getElementById('iconSun').classList.toggle('hidden', t !== 'dark');
+      document.getElementById('iconMoon').classList.toggle('hidden', t === 'dark');
     }
 
     function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
+      applyTheme((document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark');
     }
 
-    /* ========================================================================
-       4. SPOTIFY OAUTH 2.0 PKCE & API WRAPPER
-       ======================================================================== */
+    /* ==========================================================================
+       5. OAUTH 2.0 PKCE & SAFE 2026 SPOTIFY FETCH
+       ========================================================================== */
     function randomString(len) {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
       const arr = new Uint8Array(len);
@@ -1354,11 +1494,18 @@
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    async function startSpotifyAuth(source) {
-      const cid = document.getElementById(source === 'modal' ? 'modalClientId' : 'setupClientId').value.trim();
-      const uri = document.getElementById(source === 'modal' ? 'modalRedirectUri' : 'setupRedirectUri').value.trim();
+    function checkUriWarning(uri, warnElId) {
+      const bad = !uri || uri.startsWith('file://') || /^https?:\/\/localhost([:/]|$)/i.test(uri);
+      document.getElementById(warnElId).classList.toggle('hidden', !bad);
+    }
+
+    async function startSpotifyAuth(src) {
+      const cid = document.getElementById(src === 'modal' ? 'modalClientId' : 'setupClientId').value.trim();
+      const uri = document.getElementById(src === 'modal' ? 'modalRedirectUri' : 'setupRedirectUri').value.trim();
       if (!cid) return showToast('Enter your Spotify Client ID', 'warn');
-      if (!uri || uri.startsWith('file://')) return showToast('Use an https:// or http://127.0.0.1 Redirect URI', 'error');
+      if (!uri || uri.startsWith('file://') || /^https?:\/\/localhost([:/]|$)/i.test(uri)) {
+        return showToast('Use an https:// or http://127.0.0.1:port Redirect URI', 'error');
+      }
 
       localStorage.setItem('cratesync_client_id', cid);
       localStorage.setItem('cratesync_redirect_uri', uri);
@@ -1372,7 +1519,7 @@
       const q = new URLSearchParams({
         response_type: 'code',
         client_id: cid,
-        scope: SPOTIFY_SCOPES,
+        scope: SPOTIFY_SCOPE_STR,
         code_challenge_method: 'S256',
         code_challenge: challenge,
         redirect_uri: uri,
@@ -1381,10 +1528,29 @@
       window.location.href = `https://accounts.spotify.com/authorize?${q.toString()}`;
     }
 
+    function reconnectSpotify() {
+      const cid = localStorage.getItem('cratesync_client_id');
+      if (!cid) return openAuthModal();
+      document.getElementById('modalClientId').value = cid;
+      document.getElementById('modalRedirectUri').value = localStorage.getItem('cratesync_redirect_uri') || (window.location.origin + window.location.pathname);
+      startSpotifyAuth('modal');
+    }
+
     function saveTokens(d) {
       localStorage.setItem('cratesync_access_token', d.access_token);
       if (d.refresh_token) localStorage.setItem('cratesync_refresh_token', d.refresh_token);
+      if (d.scope) localStorage.setItem('cratesync_granted_scopes', d.scope);
       localStorage.setItem('cratesync_expires_at', String(Date.now() + (d.expires_in || 3600) * 1000 - 60000));
+    }
+
+    function checkMissingScopes() {
+      if (state.demoMode || !localStorage.getItem('cratesync_access_token')) {
+        document.getElementById('scopeBanner').classList.add('hidden');
+        return;
+      }
+      const granted = (localStorage.getItem('cratesync_granted_scopes') || '').split(/\s+/).filter(Boolean);
+      const missing = REQUIRED_SCOPES.some(s => !granted.includes(s));
+      document.getElementById('scopeBanner').classList.toggle('hidden', !missing);
     }
 
     async function handleOAuthCallback() {
@@ -1432,7 +1598,13 @@
           body: new URLSearchParams({ client_id: cid, grant_type: 'refresh_token', refresh_token: rt }),
         });
         const data = await res.json();
-        if (!res.ok) return false;
+        if (!res.ok) {
+          if (data.error === 'invalid_grant') {
+            disconnect();
+            showToast('Session expired — please reconnect Spotify', 'warn');
+          }
+          return false;
+        }
         saveTokens(data);
         return true;
       } catch {
@@ -1440,13 +1612,26 @@
       }
     }
 
+    async function showRateLimitCountdown(seconds) {
+      const banner = document.getElementById('rateLimitBanner');
+      const txt = document.getElementById('rateLimitText');
+      banner.classList.remove('hidden');
+      for (let s = seconds; s > 0; s--) {
+        txt.textContent = `Spotify 429 Rate Limit — retrying in ${s}s...`;
+        await sleep(1000);
+      }
+      banner.classList.add('hidden');
+    }
+
     async function spotifyFetch(url, options = {}, attempt = 0) {
       let token = localStorage.getItem('cratesync_access_token');
       const exp = Number(localStorage.getItem('cratesync_expires_at') || 0);
       if (!token || Date.now() >= exp) {
         if (!(await refreshAccessToken())) {
-          disconnectWorkspace();
-          throw new Error('Session expired — reconnect Spotify');
+          disconnect();
+          const e = new Error('Session expired — reconnect Spotify');
+          e.status = 401;
+          throw e;
         }
         token = localStorage.getItem('cratesync_access_token');
       }
@@ -1456,51 +1641,59 @@
 
       const res = await fetch(url, { ...options, headers });
 
-      if (res.status === 429 && attempt < 5) {
-        const wait = Number(res.headers.get('Retry-After')) || Math.pow(2, attempt + 1);
-        showToast(`Rate limited — retrying in ${wait}s`, 'warn');
-        await sleep(wait * 1000);
+      if (res.status === 429 && attempt < 3) {
+        const wait = Math.max(1, Number(res.headers.get('Retry-After')) || Math.pow(2, attempt + 1));
+        await showRateLimitCountdown(wait);
         return spotifyFetch(url, options, attempt + 1);
       }
 
       if (res.status === 401 && attempt === 0) {
         if (await refreshAccessToken()) return spotifyFetch(url, options, 1);
-        disconnectWorkspace();
-        throw new Error('Authentication expired');
+        disconnect();
+        const e = new Error('Authentication expired');
+        e.status = 401;
+        throw e;
+      }
+
+      // Safely read response text first (handles 204 No Content & empty 200 OK)
+      const rawText = res.status === 204 ? '' : await res.text();
+      let parsed = null;
+      if (rawText) {
+        try { parsed = JSON.parse(rawText); } catch { parsed = null; }
       }
 
       if (!res.ok) {
-        let msg = `HTTP ${res.status}`;
-        try { const j = await res.json(); msg = j.error?.message || msg; } catch {}
-        throw new Error(msg);
+        const msg = parsed?.error?.message || rawText || `HTTP ${res.status}`;
+        const err = new Error(`HTTP ${res.status}: ${msg}`);
+        err.status = res.status;
+        err.apiMessage = msg;
+        throw err;
       }
 
-      if (res.status === 204) return null;
-      const txt = await res.text();
-      return txt ? JSON.parse(txt) : null;
+      return parsed;
     }
 
-    function disconnectWorkspace() {
+    function disconnect() {
       localStorage.removeItem('cratesync_access_token');
       localStorage.removeItem('cratesync_refresh_token');
       localStorage.removeItem('cratesync_expires_at');
+      localStorage.removeItem('cratesync_granted_scopes');
       state.demoMode = false;
       state.user = null;
       state.playlists = [];
       state.selectedIds.clear();
-      state.metaDrafts = {};
-      updateAuthUI();
-      showToast('Disconnected');
+      state.activePlaylistId = null;
+      updateShellUI();
     }
 
-    /* ========================================================================
-       5. DEMO WORKSPACE DATA
-       ======================================================================== */
+    /* ==========================================================================
+       6. DEMO MODE DATA
+       ========================================================================== */
     function enterDemoMode() {
       state.demoMode = true;
-      state.user = { id: 'demo_user', display_name: 'Studio Demo' };
+      state.user = { id: 'demo_user', display_name: 'Demo Studio' };
       state.selectedIds.clear();
-      state.metaDrafts = {};
+      state.activePlaylistId = null;
 
       state.demoTracks = {
         liked_songs: [
@@ -1540,39 +1733,40 @@
       };
 
       state.playlists = [
-        { id: 'liked_songs', name: 'Liked Songs', description: 'Saved library tracks', public: false, isLikedSongs: true, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 2 } },
-        { id: 'demo_1', name: 'Late Night Synthwave', description: 'Analog pads and midnight driving instrumentals.', public: true, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 4 } },
-        { id: 'demo_2', name: 'Deep Focus Minimal', description: 'Modern classical and ambient electronics.', public: false, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 3 } },
-        { id: 'demo_3', name: 'Tokyo 1984 City Pop', description: 'Vintage Japanese funk and studio pop.', public: true, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 3 } },
-        { id: 'demo_4', name: 'Golden Era Boom-Bap', description: 'East coast 90s hip-hop essentials.', public: true, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 3 } },
-        { id: 'demo_5', name: 'Morning Acoustic', description: 'Stripped-back folk and warm guitar.', public: false, owner: { id: 'demo_user', display_name: 'Studio Demo' }, images: [], tracks: { total: 3 } },
-        { id: 'demo_6', name: 'Followed: High-BPM Mix', description: 'Curated external running playlist.', public: true, owner: { id: 'curator_ext', display_name: 'Curator' }, images: [], tracks: { total: 2 } },
+        { id: 'liked_songs', name: 'Liked Songs', description: 'Saved library tracks', public: false, isLikedSongs: true, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 2 } },
+        { id: 'demo_1', name: 'Late Night Synthwave', description: 'Analog pads and midnight driving instrumentals.', public: true, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 4 } },
+        { id: 'demo_2', name: 'Deep Focus Minimal', description: 'Modern classical and ambient electronics.', public: false, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 3 } },
+        { id: 'demo_3', name: 'Tokyo 1984 City Pop', description: 'Vintage Japanese funk and studio pop.', public: true, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 3 } },
+        { id: 'demo_4', name: 'Golden Era Boom-Bap', description: 'East coast 90s hip-hop essentials.', public: true, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 3 } },
+        { id: 'demo_5', name: 'Morning Acoustic', description: 'Stripped-back folk and warm guitar.', public: false, owner: { id: 'demo_user', display_name: 'Demo Studio' }, images: [], tracks: { total: 3 } },
+        { id: 'demo_6', name: 'High-BPM Running Mix', description: 'Curated external running playlist.', public: true, owner: { id: 'curator_ext', display_name: 'Curator' }, images: [], tracks: { total: 2 } },
       ];
 
+      loadUserPrefs();
       if (state.favorites.size === 0) {
         state.favorites.add('demo_1');
         state.favorites.add('demo_3');
       }
-
       syncCustomOrder();
-      updateAuthUI();
-      renderAllViews();
-      showToast('Demo Workspace loaded', 'success');
+      updateShellUI();
+      renderLibrary();
+      showToast('Demo Mode active', 'success');
     }
 
-    /* ========================================================================
-       6. LIBRARY FETCHING & ORDERING HELPERS
-       ======================================================================== */
+    /* ==========================================================================
+       7. SPOTIFY 2026 API HELPERS WITH GRACEFUL FALLBACKS
+       ========================================================================== */
     async function refreshLibrary() {
       if (state.demoMode) {
-        renderAllViews();
-        showToast('Workspace refreshed');
+        renderLibrary();
+        showToast('Library refreshed');
         return;
       }
 
       try {
         const profile = await spotifyFetch('https://api.spotify.com/v1/me');
         state.user = profile;
+        loadUserPrefs();
 
         const list = [];
         try {
@@ -1585,7 +1779,7 @@
             isLikedSongs: true,
             owner: { id: profile.id, display_name: profile.display_name || profile.id },
             images: [],
-            tracks: { total: liked.total || 0 },
+            tracks: { total: liked?.total || 0 },
           });
         } catch {}
 
@@ -1597,376 +1791,57 @@
         }
 
         state.playlists = list;
-        state.metaDrafts = {};
         syncCustomOrder();
-        updateAuthUI();
-        renderAllViews();
+        updateShellUI();
+        renderLibrary();
+        if (state.activePlaylistId && !state.playlists.some(p => p.id === state.activePlaylistId)) {
+          state.activePlaylistId = null;
+          renderInspectorEmpty();
+        }
         showToast(`Loaded ${list.length} playlists`, 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
     }
 
-    function syncCustomOrder() {
-      const ids = state.playlists.map(p => p.id);
-      const existing = state.customOrder.filter(id => ids.includes(id));
-      const added = ids.filter(id => !existing.includes(id));
-      state.customOrder = [...existing, ...added];
-      persistOrgPrefs();
-    }
-
-    function getOrderedPlaylists(mode = 'custom', pinFavs = false) {
-      const orderIdx = new Map(state.customOrder.map((id, i) => [id, i]));
-      const copy = [...state.playlists];
-
-      copy.sort((a, b) => {
-        if (pinFavs || mode === 'favorites') {
-          const af = state.favorites.has(a.id) ? 0 : 1;
-          const bf = state.favorites.has(b.id) ? 0 : 1;
-          if (af !== bf) return af - bf;
-        }
-        if (mode === 'name') return (a.name || '').localeCompare(b.name || '');
-        if (mode === 'tracks') return (b.tracks?.total || 0) - (a.tracks?.total || 0);
-        return (orderIdx.get(a.id) ?? 9999) - (orderIdx.get(b.id) ?? 9999);
-      });
-      return copy;
-    }
-
-    function isOwned(pl) {
-      return !pl.isLikedSongs && state.user && pl.owner?.id === state.user.id;
-    }
-
-    function monogram(name) {
-      const words = (name || 'P').trim().split(/\s+/);
-      return (words[0]?.[0] || 'P').toUpperCase() + (words[1]?.[0] || '').toUpperCase();
-    }
-
-    function starSvg(filled) {
-      return filled
-        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
-        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-    }
-
-    function toggleFavorite(id) {
-      if (state.favorites.has(id)) state.favorites.delete(id);
-      else state.favorites.add(id);
-      persistOrgPrefs();
-      renderLibrary();
-      renderOrganize();
-    }
-
-    /* ========================================================================
-       7. TAB 1: LIBRARY & BATCH EXPORT
-       ======================================================================== */
-    function setLibraryFilter(f) {
-      state.libFilter = f;
-      document.querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
-      renderLibrary();
-    }
-
-    function setLibrarySort(s) {
-      state.libSort = s;
-      renderLibrary();
-    }
-
-    function getVisibleLibraryPlaylists() {
-      const q = (document.getElementById('libSearch')?.value || '').trim().toLowerCase();
-      return getOrderedPlaylists(state.libSort, false).filter(p => {
-        if (state.libFilter === 'favorites' && !state.favorites.has(p.id)) return false;
-        if (state.libFilter === 'owned' && !isOwned(p)) return false;
-        if (q && !(p.name || '').toLowerCase().includes(q) && !(p.description || '').toLowerCase().includes(q)) return false;
-        return true;
-      });
-    }
-
-    function renderLibrary() {
-      const rowsEl = document.getElementById('libraryRows');
-      const list = getVisibleLibraryPlaylists();
-
-      if (list.length === 0) {
-        rowsEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-secondary);font-size:13px;">No playlists match your filter.</div>`;
-      } else {
-        rowsEl.innerHTML = list.map(pl => {
-          const sel = state.selectedIds.has(pl.id);
-          const fav = state.favorites.has(pl.id);
-          const owned = isOwned(pl);
-          const img = pl.images?.[0]?.url || '';
-          return `
-            <div class="table-row cols-library ${sel ? 'selected' : ''}">
-              <input type="checkbox" class="checkbox" ${sel ? 'checked' : ''} onchange="toggleSelect('${escapeHtml(pl.id)}')" aria-label="Select ${escapeHtml(pl.name)}" />
-              <button class="star-btn ${fav ? 'active' : ''}" onclick="toggleFavorite('${escapeHtml(pl.id)}')" title="Favorite">${starSvg(fav)}</button>
-              <div class="cover-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" onerror="this.remove()" />` : escapeHtml(monogram(pl.name))}</div>
-              <div style="min-width:0;">
-                <div class="row-title">${escapeHtml(pl.name)}</div>
-                <div class="row-desc">${escapeHtml(pl.description || (owned ? 'Owned' : pl.owner?.display_name || ''))}</div>
-              </div>
-              <div class="col-meta mono" style="font-size:11.5px;color:var(--text-secondary);">
-                ${pl.isLikedSongs ? 'Library' : pl.public ? 'Public' : 'Private'}
-              </div>
-              <div class="col-count mono" style="text-align:right;font-size:12px;color:var(--text-secondary);">
-                ${pl.tracks?.total ?? 0}
-              </div>
-              <div style="display:flex;justify-content:flex-end;gap:6px;">
-                <button class="btn btn-xs" onclick="openTrackDrawer('${escapeHtml(pl.id)}')">Arrange Tracks</button>
-                ${owned ? `<button class="btn btn-xs" onclick="openEditModal('${escapeHtml(pl.id)}')">Edit</button>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const allChecked = list.length > 0 && list.every(p => state.selectedIds.has(p.id));
-      document.getElementById('libSelectAll').checked = allChecked;
-      updateSelectionBars();
-    }
-
-    function toggleSelect(id) {
-      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-      else state.selectedIds.add(id);
-      renderLibrary();
-      renderOrganize();
-    }
-
-    function toggleSelectAllLibrary(checked) {
-      getVisibleLibraryPlaylists().forEach(p => checked ? state.selectedIds.add(p.id) : state.selectedIds.delete(p.id));
-      renderLibrary();
-      renderOrganize();
-    }
-
-    function clearSelection() {
-      state.selectedIds.clear();
-      renderLibrary();
-      renderOrganize();
-    }
-
-    function updateSelectionBars() {
-      const count = state.selectedIds.size;
-      const exportBar = document.getElementById('exportBar');
-      document.getElementById('exportSelectedLabel').textContent = `${count} selected`;
-      exportBar.classList.toggle('hidden', state.activeTab !== 'library' || count === 0);
-
-      const deletableCount = Array.from(state.selectedIds).filter(id => id !== 'liked_songs').length;
-      const bulkDelBtn = document.getElementById('bulkDeleteBtn');
-      bulkDelBtn.textContent = `Delete Selected (${deletableCount})`;
-      bulkDelBtn.disabled = deletableCount === 0;
-    }
-
-    /* ========================================================================
-       8. TAB 2: ORGANIZE (FAVORITES, DRAG-AND-DROP ARRANGEMENT, DELETE)
-       ======================================================================== */
-    function togglePinFavorites(checked) {
-      state.pinFavorites = checked;
-      persistOrgPrefs();
-      renderOrganize();
-    }
-
-    function applyQuickOrder(type) {
-      if (type === 'reset') {
-        state.customOrder = state.playlists.map(p => p.id);
-      } else {
-        const sorted = getOrderedPlaylists(type === 'az' ? 'name' : type, false);
-        state.customOrder = sorted.map(p => p.id);
-      }
-      persistOrgPrefs();
-      renderOrganize();
-      renderLibrary();
-      showToast('Library order updated');
-    }
-
-    function movePlaylistStep(id, delta) {
-      const idx = state.customOrder.indexOf(id);
-      const target = idx + delta;
-      if (idx < 0 || target < 0 || target >= state.customOrder.length) return;
-      const [item] = state.customOrder.splice(idx, 1);
-      state.customOrder.splice(target, 0, item);
-      persistOrgPrefs();
-      renderOrganize();
-      renderLibrary();
-    }
-
-    function onPlaylistDragStart(e, id) {
-      state.dragPlaylistId = id;
-      e.currentTarget.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-    }
-
-    function onPlaylistDragOver(e) {
-      e.preventDefault();
-      e.currentTarget.classList.add('drag-over');
-    }
-
-    function onPlaylistDragLeave(e) {
-      e.currentTarget.classList.remove('drag-over');
-    }
-
-    function onPlaylistDrop(e, targetId) {
-      e.preventDefault();
-      e.currentTarget.classList.remove('drag-over');
-      const fromId = state.dragPlaylistId;
-      if (!fromId || fromId === targetId) return;
-      const fromIdx = state.customOrder.indexOf(fromId);
-      const toIdx = state.customOrder.indexOf(targetId);
-      if (fromIdx < 0 || toIdx < 0) return;
-      const [moved] = state.customOrder.splice(fromIdx, 1);
-      state.customOrder.splice(toIdx, 0, moved);
-      persistOrgPrefs();
-      renderOrganize();
-      renderLibrary();
-    }
-
-    function onPlaylistDragEnd(e) {
-      e.currentTarget.classList.remove('dragging');
-      state.dragPlaylistId = null;
-    }
-
-    function toggleSelectAllOrganize(checked) {
-      state.playlists.filter(p => !p.isLikedSongs).forEach(p => checked ? state.selectedIds.add(p.id) : state.selectedIds.delete(p.id));
-      renderOrganize();
-      renderLibrary();
-    }
-
-    function renderOrganize() {
-      document.getElementById('pinFavsToggle').checked = state.pinFavorites;
-      const favOnly = document.getElementById('orgFavOnlyToggle').checked;
-      let list = getOrderedPlaylists('custom', state.pinFavorites);
-      if (favOnly) list = list.filter(p => state.favorites.has(p.id));
-
-      const rowsEl = document.getElementById('organizeRows');
-      if (list.length === 0) {
-        rowsEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-secondary);font-size:13px;">No playlists to display.</div>`;
-      } else {
-        rowsEl.innerHTML = list.map(pl => {
-          const sel = state.selectedIds.has(pl.id);
-          const fav = state.favorites.has(pl.id);
-          const img = pl.images?.[0]?.url || '';
-          const canDelete = !pl.isLikedSongs;
-          return `
-            <div class="table-row cols-organize ${sel ? 'selected' : ''}"
-                 draggable="true"
-                 ondragstart="onPlaylistDragStart(event, '${escapeHtml(pl.id)}')"
-                 ondragover="onPlaylistDragOver(event)"
-                 ondragleave="onPlaylistDragLeave(event)"
-                 ondrop="onPlaylistDrop(event, '${escapeHtml(pl.id)}')"
-                 ondragend="onPlaylistDragEnd(event)">
-              <input type="checkbox" class="checkbox" ${!canDelete ? 'disabled' : ''} ${sel ? 'checked' : ''} onchange="toggleSelect('${escapeHtml(pl.id)}')" aria-label="Select ${escapeHtml(pl.name)}" />
-              <span class="grip-handle" title="Drag to reorder">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>
-              </span>
-              <button class="star-btn ${fav ? 'active' : ''}" onclick="toggleFavorite('${escapeHtml(pl.id)}')" title="Favorite">${starSvg(fav)}</button>
-              <div class="cover-thumb col-cover">${img ? `<img src="${escapeHtml(img)}" alt="" onerror="this.remove()" />` : escapeHtml(monogram(pl.name))}</div>
-              <div style="min-width:0;">
-                <div class="row-title">${escapeHtml(pl.name)}</div>
-                <div class="row-desc">${pl.isLikedSongs ? 'Protected Library' : isOwned(pl) ? 'Owned' : 'Followed'}</div>
-              </div>
-              <div class="col-count mono" style="text-align:right;font-size:12px;color:var(--text-secondary);">${pl.tracks?.total ?? 0}</div>
-              <div style="display:flex;justify-content:flex-end;gap:4px;">
-                <button class="btn btn-xs btn-icon" onclick="movePlaylistStep('${escapeHtml(pl.id)}', -1)" title="Move up" aria-label="Move up">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button class="btn btn-xs btn-icon" onclick="movePlaylistStep('${escapeHtml(pl.id)}', 1)" title="Move down" aria-label="Move down">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <button class="btn btn-xs" onclick="openTrackDrawer('${escapeHtml(pl.id)}')">Tracks</button>
-                <button class="btn btn-xs btn-icon btn-danger" ${!canDelete ? 'disabled' : ''} onclick="openDeleteModal(['${escapeHtml(pl.id)}'])" title="Delete or unfollow" aria-label="Delete playlist">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-      updateSelectionBars();
-    }
-
-    /* ========================================================================
-       9. DELETE / UNFOLLOW MODAL WITH BACKUP ZIP
-       ======================================================================== */
-    function openDeleteModalFromSelection() {
-      const ids = Array.from(state.selectedIds).filter(id => id !== 'liked_songs');
-      if (ids.length) openDeleteModal(ids);
-    }
-
-    function openDeleteModal(ids) {
-      state.pendingDeleteIds = ids;
-      const listEl = document.getElementById('deleteList');
-      listEl.innerHTML = ids.map(id => {
-        const pl = state.playlists.find(p => p.id === id);
-        if (!pl) return '';
-        const actionLabel = isOwned(pl) ? 'Remove from your Spotify library' : 'Unfollow';
-        return `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:12.5px;">
-            <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(pl.name)}</span>
-            <span class="mono" style="font-size:11px;color:var(--text-secondary);flex-shrink:0;">${actionLabel}</span>
-          </div>
-        `;
-      }).join('');
-      document.getElementById('deleteModalBackdrop').classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-      document.getElementById('deleteModalBackdrop').classList.add('hidden');
-      state.pendingDeleteIds = [];
-    }
-
-    async function exportBackupBeforeDelete() {
-      const btn = document.getElementById('backupBeforeDeleteBtn');
-      btn.disabled = true;
+    async function apiCreatePlaylist(name, description, isPublic) {
+      const body = JSON.stringify({ name, description: sanitizeDescription(description), public: Boolean(isPublic) });
       try {
-        await runExportForIds(state.pendingDeleteIds, 'zip-csv');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function executeDeletePlaylists() {
-      const ids = [...state.pendingDeleteIds];
-      if (!ids.length) return;
-      const btn = document.getElementById('confirmDeleteBtn');
-      btn.disabled = true;
-      btn.textContent = 'Removing...';
-
-      try {
-        for (const id of ids) {
-          if (!state.demoMode) {
-            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}/followers`, { method: 'DELETE' });
-          } else {
-            await sleep(60);
-            delete state.demoTracks[id];
-          }
-          state.playlists = state.playlists.filter(p => p.id !== id);
-          state.selectedIds.delete(id);
-          state.favorites.delete(id);
-          state.customOrder = state.customOrder.filter(x => x !== id);
-        }
-        persistOrgPrefs();
-        closeDeleteModal();
-        renderAllViews();
-        showToast(`Removed ${ids.length} playlist(s)`, 'success');
+        return await spotifyFetch('https://api.spotify.com/v1/me/playlists', { method: 'POST', body });
       } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Delete / Unfollow';
+        if (err.status === 404 || err.status === 405) {
+          return await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.user.id)}/playlists`, { method: 'POST', body });
+        }
+        throw err;
       }
     }
 
-    /* ========================================================================
-       10. TRACK ARRANGEMENT DRAWER
-       ======================================================================== */
-    async function fetchPlaylistTracks(pl) {
+    async function apiReadPlaylistItems(pl) {
       if (state.demoMode) {
-        await sleep(80);
+        await sleep(60);
         return (state.demoTracks[pl.id] || []).map(t => ({ ...t }));
       }
       const tracks = [];
       let next = pl.isLikedSongs
         ? 'https://api.spotify.com/v1/me/tracks?limit=50'
-        : `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/tracks?limit=100`;
+        : `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/items?limit=100`;
+
+      let triedLegacy = false;
       while (next) {
-        const page = await spotifyFetch(next);
+        let page;
+        try {
+          page = await spotifyFetch(next);
+        } catch (err) {
+          if (!pl.isLikedSongs && !triedLegacy && (err.status === 404 || err.status === 405)) {
+            triedLegacy = true;
+            next = next.replace('/items', '/tracks');
+            continue;
+          }
+          throw err;
+        }
         if (page?.items) {
-          for (const item of page.items) {
-            const t = item?.track;
+          for (const row of page.items) {
+            const t = row?.item || row?.track;
             if (!t) continue;
             tracks.push({
               uri: t.uri || '',
@@ -1983,104 +1858,548 @@
       return tracks;
     }
 
-    async function openTrackDrawer(playlistId) {
-      const pl = state.playlists.find(p => p.id === playlistId);
-      if (!pl) return;
-      state.drawerPlaylistId = playlistId;
-      state.drawerDirty = false;
-      document.getElementById('drawerTitle').textContent = pl.name;
-      document.getElementById('drawerSubtitle').textContent = 'Loading tracks...';
-      document.getElementById('drawerList').innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-secondary);">Loading...</div>`;
-      document.getElementById('trackDrawerBackdrop').classList.remove('hidden');
-
-      try {
-        const tracks = await fetchPlaylistTracks(pl);
-        state.drawerTracks = tracks;
-        state.drawerOriginalTracks = tracks.map(t => ({ ...t }));
-        renderTrackDrawer();
-      } catch (err) {
-        showToast(err.message, 'error');
-        closeTrackDrawer();
+    async function apiAddPlaylistItems(playlistId, uris) {
+      for (let i = 0; i < uris.length; i += 100) {
+        const body = JSON.stringify({ uris: uris.slice(i, i + 100) });
+        try {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, { method: 'POST', body });
+        } catch (err) {
+          if (err.status === 404 || err.status === 405) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks`, { method: 'POST', body });
+          } else throw err;
+        }
       }
     }
 
-    function closeTrackDrawer() {
-      document.getElementById('trackDrawerBackdrop').classList.add('hidden');
-      state.drawerPlaylistId = null;
+    async function apiReplacePlaylistItems(playlistId, uris) {
+      const firstBody = JSON.stringify({ uris: uris.slice(0, 100) });
+      try {
+        await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, { method: 'PUT', body: firstBody });
+      } catch (err) {
+        if (err.status === 404 || err.status === 405) {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks`, { method: 'PUT', body: firstBody });
+        } else throw err;
+      }
+      if (uris.length > 100) {
+        await apiAddPlaylistItems(playlistId, uris.slice(100));
+      }
     }
 
-    function renderTrackDrawer() {
-      const pl = state.playlists.find(p => p.id === state.drawerPlaylistId);
-      const canSave = pl && isOwned(pl);
-      document.getElementById('drawerSubtitle').textContent = `${state.drawerTracks.length} tracks${canSave ? '' : ' — read-only'}`;
+    async function apiUpdatePlaylistDetails(playlistId, name, description, isPublic) {
+      const body = JSON.stringify({
+        name: (name || 'Untitled').trim(),
+        description: sanitizeDescription(description),
+        public: Boolean(isPublic),
+      });
+      await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}`, { method: 'PUT', body });
+    }
 
-      const listEl = document.getElementById('drawerList');
-      if (state.drawerTracks.length === 0) {
-        listEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-secondary);">Playlist is empty.</div>`;
+    /* ==========================================================================
+       8. BULLETPROOF MULTI-STRATEGY PLAYLIST DELETION
+       ========================================================================== */
+    async function deletePlaylists(playlists) {
+      const succeeded = [];
+      const failed = [];
+
+      if (state.demoMode) {
+        for (const pl of playlists) {
+          await sleep(40);
+          delete state.demoTracks[pl.id];
+          succeeded.push(pl.id);
+        }
       } else {
-        listEl.innerHTML = state.drawerTracks.map((t, i) => `
+        // Chunk into batches of 40 for 2026 DELETE /v1/me/library?uris=...
+        for (let i = 0; i < playlists.length; i += 40) {
+          const chunk = playlists.slice(i, i + 40);
+          const uris = chunk.map(p => `spotify:playlist:${p.id}`);
+          try {
+            await spotifyFetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(uris.join(','))}`, { method: 'DELETE' });
+            chunk.forEach(p => succeeded.push(p.id));
+          } catch (batchErr) {
+            if ([400, 403, 404, 405].includes(batchErr.status)) {
+              // Per-playlist fallback: try /v1/me/library, then /v1/playlists/{id}/followers
+              for (const pl of chunk) {
+                try {
+                  await spotifyFetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent('spotify:playlist:' + pl.id)}`, { method: 'DELETE' });
+                  succeeded.push(pl.id);
+                } catch (e1) {
+                  if ([403, 404, 405].includes(e1.status)) {
+                    try {
+                      await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/followers`, { method: 'DELETE' });
+                      succeeded.push(pl.id);
+                    } catch (e2) {
+                      failed.push({ playlist: pl, status: e2.status, message: e2.message });
+                    }
+                  } else {
+                    failed.push({ playlist: pl, status: e1.status, message: e1.message });
+                  }
+                }
+              }
+            } else {
+              chunk.forEach(pl => failed.push({ playlist: pl, status: batchErr.status, message: batchErr.message }));
+            }
+          }
+        }
+      }
+
+      if (succeeded.length) {
+        const set = new Set(succeeded);
+        state.playlists = state.playlists.filter(p => !set.has(p.id));
+        state.customOrder = state.customOrder.filter(id => !set.has(id));
+        succeeded.forEach(id => {
+          state.selectedIds.delete(id);
+          state.favorites.delete(id);
+        });
+        saveUserPrefs();
+        if (state.activePlaylistId && set.has(state.activePlaylistId)) {
+          state.activePlaylistId = null;
+          renderInspectorEmpty();
+          closeMobileInspector();
+        }
+        renderLibrary();
+      }
+
+      if (failed.length === 0) {
+        showToast(`Deleted ${succeeded.length} playlist${succeeded.length === 1 ? '' : 's'}`, 'success');
+      } else {
+        const has403 = failed.some(f => f.status === 403);
+        const first = failed[0];
+        showToast(
+          `Deleted ${succeeded.length}, failed ${failed.length} (${first.message})`,
+          'error',
+          has403 ? { label: 'Reconnect Spotify', onClick: reconnectSpotify } : null
+        );
+      }
+    }
+
+    function openDeleteFromSelection() {
+      const ids = Array.from(state.selectedIds).filter(id => id !== 'liked_songs');
+      if (ids.length) openDeleteModal(ids);
+    }
+
+    function openDeleteModal(ids) {
+      const valid = ids.filter(id => id !== 'liked_songs');
+      if (!valid.length) return;
+      state.pendingDeleteIds = valid;
+      const listEl = document.getElementById('deletePreviewList');
+      listEl.innerHTML = valid.map(id => {
+        const pl = state.playlists.find(p => p.id === id);
+        if (!pl) return '';
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:12.5px;">
+            <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(pl.name)}</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">${isOwned(pl) ? 'Remove' : 'Unfollow'}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+      state.pendingDeleteIds = [];
+    }
+
+    async function backupBeforeDelete() {
+      const btn = document.getElementById('backupBeforeDeleteBtn');
+      btn.disabled = true;
+      btn.textContent = 'Building ZIP...';
+      try {
+        await runExportForIds(state.pendingDeleteIds, 'zip-csv');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Download Backup ZIP First';
+      }
+    }
+
+    async function executeDelete() {
+      const targets = state.playlists.filter(p => state.pendingDeleteIds.includes(p.id));
+      if (!targets.length) return;
+      const btn = document.getElementById('confirmDeleteBtn');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      try {
+        await deletePlaylists(targets);
+        closeDeleteModal();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Delete / Unfollow';
+      }
+    }
+
+    /* ==========================================================================
+       9. LIBRARY LIST RENDERING, SORTING & DRAG-REORDER
+       ========================================================================== */
+    function setFilter(f) {
+      state.filter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+      renderLibrary();
+    }
+
+    function setSort(s) {
+      if (s === 'reset') {
+        state.customOrder = state.playlists.map(p => p.id);
+        saveUserPrefs();
+        state.sort = 'custom';
+        document.getElementById('libSort').value = 'custom';
+        showToast('Custom order reset');
+      } else {
+        state.sort = s;
+      }
+      renderLibrary();
+    }
+
+    function getVisiblePlaylists() {
+      const q = (document.getElementById('libSearch')?.value || '').trim().toLowerCase();
+      const orderIdx = new Map(state.customOrder.map((id, i) => [id, i]));
+      let list = [...state.playlists];
+
+      list.sort((a, b) => {
+        if (state.sort === 'favorites') {
+          const af = state.favorites.has(a.id) ? 0 : 1;
+          const bf = state.favorites.has(b.id) ? 0 : 1;
+          if (af !== bf) return af - bf;
+        }
+        if (state.sort === 'az') return (a.name || '').localeCompare(b.name || '');
+        if (state.sort === 'tracks') return (b.tracks?.total || 0) - (a.tracks?.total || 0);
+        return (orderIdx.get(a.id) ?? 9999) - (orderIdx.get(b.id) ?? 9999);
+      });
+
+      return list.filter(p => {
+        if (state.filter === 'favorites' && !state.favorites.has(p.id)) return false;
+        if (state.filter === 'owned' && !isOwned(p)) return false;
+        if (q && !(p.name || '').toLowerCase().includes(q) && !(p.description || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderLibrary() {
+      const listEl = document.getElementById('playlistList');
+      const list = getVisiblePlaylists();
+      const canDrag = state.sort === 'custom';
+
+      if (!list.length) {
+        listEl.innerHTML = `<div style="padding:40px 16px;text-align:center;color:var(--text-muted);font-size:13px;">No playlists match your filter.</div>`;
+      } else {
+        listEl.innerHTML = list.map(pl => {
+          const active = state.activePlaylistId === pl.id;
+          const checked = state.selectedIds.has(pl.id);
+          const fav = state.favorites.has(pl.id);
+          const img = pl.images?.[0]?.url || '';
+          const vis = pl.isLikedSongs ? 'Library' : isOwned(pl) ? (pl.public ? 'Public' : 'Private') : 'Followed';
+          return `
+            <div class="pl-row ${active ? 'active' : ''}"
+                 draggable="${canDrag}"
+                 ondragstart="onPlDragStart(event,'${esc(pl.id)}')"
+                 ondragover="onPlDragOver(event)"
+                 ondragleave="onPlDragLeave(event)"
+                 ondrop="onPlDrop(event,'${esc(pl.id)}')"
+                 ondragend="onPlDragEnd(event)"
+                 onclick="selectPlaylist('${esc(pl.id)}')">
+              <span class="drag-handle col-drag ${canDrag ? '' : 'disabled'}" title="${canDrag ? 'Drag to reorder' : 'Switch to Custom Order to drag'}" onclick="event.stopPropagation()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>
+              </span>
+              <input type="checkbox" class="checkbox" ${checked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleCheck('${esc(pl.id)}')" aria-label="Select ${esc(pl.name)}" />
+              <button class="star-btn ${fav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite('${esc(pl.id)}')" title="Favorite">${starSvg(fav)}</button>
+              <div class="cover">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()" />` : esc(monogram(pl.name))}</div>
+              <div style="min-width:0;">
+                <div class="pl-name">${esc(pl.name)}</div>
+                <div class="pl-desc">${esc(pl.description || pl.owner?.display_name || '')}</div>
+              </div>
+              <div class="col-count mono" style="text-align:right;font-size:12px;color:var(--text-secondary);">${pl.tracks?.total ?? 0}</div>
+              <div class="col-vis" style="text-align:center;"><span class="badge">${vis}</span></div>
+              <div class="row-actions" onclick="event.stopPropagation()">
+                ${canDrag ? `
+                  <button class="btn btn-xs btn-icon btn-ghost" onclick="movePlStep('${esc(pl.id)}', -1)" title="Move up"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg></button>
+                  <button class="btn btn-xs btn-icon btn-ghost" onclick="movePlStep('${esc(pl.id)}', 1)" title="Move down"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg></button>
+                ` : ''}
+                <button class="btn btn-xs btn-icon btn-ghost" onclick="runExportForIds(['${esc(pl.id)}'],'zip-csv')" title="Export ZIP">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+                <button class="btn btn-xs btn-icon btn-ghost" ${pl.isLikedSongs ? 'disabled' : ''} style="${pl.isLikedSongs ? '' : 'color:var(--status-danger);'}" onclick="openDeleteModal(['${esc(pl.id)}'])" title="Delete / Unfollow">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const allChecked = list.length > 0 && list.every(p => state.selectedIds.has(p.id));
+      document.getElementById('libSelectAll').checked = allChecked;
+      updateBulkBar();
+    }
+
+    function toggleCheck(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      renderLibrary();
+    }
+
+    function toggleSelectAll(checked) {
+      getVisiblePlaylists().forEach(p => checked ? state.selectedIds.add(p.id) : state.selectedIds.delete(p.id));
+      renderLibrary();
+    }
+
+    function clearSelection() {
+      state.selectedIds.clear();
+      renderLibrary();
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.has(id)) state.favorites.delete(id);
+      else state.favorites.add(id);
+      saveUserPrefs();
+      renderLibrary();
+      if (state.activePlaylistId === id) updateInspectorFavBtn();
+    }
+
+    function bulkToggleFavorite() {
+      const ids = Array.from(state.selectedIds);
+      const allFav = ids.every(id => state.favorites.has(id));
+      ids.forEach(id => allFav ? state.favorites.delete(id) : state.favorites.add(id));
+      saveUserPrefs();
+      renderLibrary();
+      updateInspectorFavBtn();
+    }
+
+    function updateBulkBar() {
+      const n = state.selectedIds.size;
+      const delN = Array.from(state.selectedIds).filter(id => id !== 'liked_songs').length;
+      document.getElementById('bulkCountLabel').textContent = `${n} selected`;
+      const delBtn = document.getElementById('bulkDeleteBtn');
+      delBtn.textContent = `Delete (${delN})`;
+      delBtn.disabled = delN === 0;
+      document.getElementById('bulkBar').classList.toggle('hidden', state.view !== 'library' || n === 0);
+    }
+
+    function movePlStep(id, delta) {
+      const i = state.customOrder.indexOf(id);
+      const t = i + delta;
+      if (i < 0 || t < 0 || t >= state.customOrder.length) return;
+      const [item] = state.customOrder.splice(i, 1);
+      state.customOrder.splice(t, 0, item);
+      saveUserPrefs();
+      renderLibrary();
+    }
+
+    function onPlDragStart(e, id) {
+      if (state.sort !== 'custom') return;
+      state.dragPlId = id;
+      e.currentTarget.classList.add('dragging');
+    }
+    function onPlDragOver(e) { if (state.dragPlId) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); } }
+    function onPlDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+    function onPlDrop(e, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (!state.dragPlId || state.dragPlId === targetId) return;
+      const from = state.customOrder.indexOf(state.dragPlId);
+      const to = state.customOrder.indexOf(targetId);
+      if (from < 0 || to < 0) return;
+      const [m] = state.customOrder.splice(from, 1);
+      state.customOrder.splice(to, 0, m);
+      saveUserPrefs();
+      renderLibrary();
+    }
+    function onPlDragEnd(e) { e.currentTarget.classList.remove('dragging'); state.dragPlId = null; }
+
+    /* ==========================================================================
+       10. LIVE PLAYLIST INSPECTOR (DETAILS + TRACK ARRANGEMENT)
+       ========================================================================== */
+    function renderInspectorEmpty() {
+      document.getElementById('inspectorEmpty').classList.remove('hidden');
+      document.getElementById('inspectorContent').classList.add('hidden');
+    }
+
+    function closeMobileInspector() {
+      document.getElementById('inspectorPane').classList.remove('mobile-open');
+    }
+
+    async function selectPlaylist(id) {
+      const pl = state.playlists.find(p => p.id === id);
+      if (!pl) return;
+      state.activePlaylistId = id;
+      state.inspMetaDirty = false;
+      state.inspTracksDirty = false;
+      renderLibrary();
+
+      document.getElementById('inspectorEmpty').classList.add('hidden');
+      document.getElementById('inspectorContent').classList.remove('hidden');
+      document.getElementById('inspectorPane').classList.add('mobile-open');
+      document.getElementById('mobileBackBtn').style.display = window.innerWidth < 1024 ? 'inline-flex' : 'none';
+
+      const owned = isOwned(pl);
+      document.getElementById('inspOwnerBadge').textContent = pl.isLikedSongs ? 'Library' : owned ? 'Owned' : `Followed · ${pl.owner?.display_name || ''}`;
+      document.getElementById('inspDeleteBtn').disabled = Boolean(pl.isLikedSongs);
+
+      const img = pl.images?.[0]?.url || '';
+      document.getElementById('inspCover').innerHTML = img ? `<img src="${esc(img)}" alt="" onerror="this.remove()" />` : esc(monogram(pl.name));
+
+      const nameEl = document.getElementById('inspName');
+      const descEl = document.getElementById('inspDesc');
+      const pubEl = document.getElementById('inspPublic');
+      nameEl.value = pl.name || '';
+      descEl.value = pl.description || '';
+      pubEl.checked = Boolean(pl.public);
+      nameEl.disabled = !owned;
+      descEl.disabled = !owned;
+      pubEl.disabled = !owned;
+      document.getElementById('inspPublicLabel').textContent = pubEl.checked ? 'Public' : 'Private';
+      document.getElementById('inspMetaSaveBar').classList.add('hidden');
+      document.getElementById('inspTrackSaveBar').classList.add('hidden');
+      document.getElementById('trackFilter').value = '';
+      updateInspectorFavBtn();
+
+      document.getElementById('inspectorTrackList').innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-muted);">Loading tracks...</div>`;
+      try {
+        const tracks = await apiReadPlaylistItems(pl);
+        if (state.activePlaylistId !== id) return;
+        state.inspTracks = tracks;
+        state.inspOriginalTracks = tracks.map(t => ({ ...t }));
+        renderInspectorTracks();
+      } catch (err) {
+        showToast(err.message, 'error');
+        document.getElementById('inspectorTrackList').innerHTML = `<div style="padding:36px;text-align:center;color:var(--status-danger);">${esc(err.message)}</div>`;
+      }
+    }
+
+    function updateInspectorFavBtn() {
+      const btn = document.getElementById('inspFavBtn');
+      const fav = state.favorites.has(state.activePlaylistId);
+      btn.classList.toggle('active', fav);
+      btn.innerHTML = starSvg(fav);
+    }
+
+    function toggleInspectorFavorite() {
+      if (state.activePlaylistId) toggleFavorite(state.activePlaylistId);
+    }
+
+    function onInspectorMetaInput() {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      if (!pl || !isOwned(pl)) return;
+      const pub = document.getElementById('inspPublic').checked;
+      document.getElementById('inspPublicLabel').textContent = pub ? 'Public' : 'Private';
+      const dirty =
+        document.getElementById('inspName').value !== (pl.name || '') ||
+        document.getElementById('inspDesc').value !== (pl.description || '') ||
+        pub !== Boolean(pl.public);
+      state.inspMetaDirty = dirty;
+      document.getElementById('inspMetaSaveBar').classList.toggle('hidden', !dirty);
+    }
+
+    function discardInspectorMeta() {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      if (!pl) return;
+      document.getElementById('inspName').value = pl.name || '';
+      document.getElementById('inspDesc').value = pl.description || '';
+      document.getElementById('inspPublic').checked = Boolean(pl.public);
+      document.getElementById('inspPublicLabel').textContent = pl.public ? 'Public' : 'Private';
+      state.inspMetaDirty = false;
+      document.getElementById('inspMetaSaveBar').classList.add('hidden');
+    }
+
+    async function saveInspectorMeta() {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      if (!pl) return;
+      const name = document.getElementById('inspName').value.trim();
+      const desc = sanitizeDescription(document.getElementById('inspDesc').value);
+      const isPub = document.getElementById('inspPublic').checked;
+      if (!name) return showToast('Playlist name cannot be empty', 'warn');
+
+      const btn = document.getElementById('inspMetaSaveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        if (!state.demoMode) await apiUpdatePlaylistDetails(pl.id, name, desc, isPub);
+        pl.name = name;
+        pl.description = desc;
+        pl.public = isPub;
+        document.getElementById('inspDesc').value = desc;
+        state.inspMetaDirty = false;
+        document.getElementById('inspMetaSaveBar').classList.add('hidden');
+        renderLibrary();
+        showToast('Playlist details saved', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Details';
+      }
+    }
+
+    function renderInspectorTracks() {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      const canEdit = isOwned(pl);
+      const q = (document.getElementById('trackFilter')?.value || '').trim().toLowerCase();
+      const totalMs = state.inspTracks.reduce((s, t) => s + (t.duration_ms || 0), 0);
+      document.getElementById('inspStats').textContent = `${state.inspTracks.length} tracks · ${fmtTotalMs(totalMs)}`;
+
+      const listEl = document.getElementById('inspectorTrackList');
+      const indexed = state.inspTracks.map((t, idx) => ({ t, idx })).filter(({ t }) => {
+        if (!q) return true;
+        return (t.name || '').toLowerCase().includes(q) || (t.artists || '').toLowerCase().includes(q) || (t.album || '').toLowerCase().includes(q);
+      });
+
+      if (!indexed.length) {
+        listEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-muted);">No tracks to display.</div>`;
+      } else {
+        listEl.innerHTML = indexed.map(({ t, idx }) => `
           <div class="track-row"
-               draggable="true"
-               ondragstart="onTrackDragStart(event, ${i})"
+               draggable="${canEdit && !q}"
+               ondragstart="onTrackDragStart(event, ${idx})"
                ondragover="onTrackDragOver(event)"
                ondragleave="onTrackDragLeave(event)"
-               ondrop="onTrackDrop(event, ${i})"
+               ondrop="onTrackDrop(event, ${idx})"
                ondragend="onTrackDragEnd(event)">
-            <span class="grip-handle">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>
+            <span class="drag-handle ${canEdit && !q ? '' : 'disabled'}">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>
             </span>
-            <span class="mono" style="font-size:11.5px;color:var(--text-muted);">${i + 1}</span>
+            <span class="mono" style="font-size:11.5px;color:var(--text-muted);">${idx + 1}</span>
             <div style="min-width:0;">
-              <div class="row-title">${escapeHtml(t.name)}</div>
-              <div class="row-desc">${escapeHtml(t.artists)}${t.album ? ' — ' + escapeHtml(t.album) : ''}</div>
+              <div class="pl-name" style="font-size:13px;">${esc(t.name)}</div>
+              <div class="pl-desc">${esc(t.artists)}${t.album ? ' — ' + esc(t.album) : ''}</div>
             </div>
-            <span class="mono" style="font-size:11.5px;color:var(--text-secondary);text-align:right;">${formatDuration(t.duration_ms)}</span>
-            <div style="display:flex;gap:3px;">
-              <button class="btn btn-xs btn-icon" onclick="moveTrack(${i}, 'top')" title="Move to top">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="6" x2="19" y2="6"/><polyline points="17 14 12 9 7 14"/></svg>
-              </button>
-              <button class="btn btn-xs btn-icon" onclick="moveTrack(${i}, -1)" title="Move up">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>
-              </button>
-              <button class="btn btn-xs btn-icon" onclick="moveTrack(${i}, 1)" title="Move down">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <button class="btn btn-xs btn-icon btn-danger" onclick="removeTrackAt(${i})" title="Remove track">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
+            <span class="mono" style="font-size:11.5px;color:var(--text-muted);text-align:right;">${fmtMs(t.duration_ms)}</span>
+            <div style="display:flex;gap:2px;">
+              ${canEdit ? `
+                <button class="btn btn-xs btn-icon btn-ghost" onclick="moveTrack(${idx}, 'top')" title="Move to top"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="5" y1="6" x2="19" y2="6"/><polyline points="17 14 12 9 7 14"/></svg></button>
+                <button class="btn btn-xs btn-icon btn-ghost" onclick="moveTrack(${idx}, -1)" title="Up"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="18 15 12 9 6 15"/></svg></button>
+                <button class="btn btn-xs btn-icon btn-ghost" onclick="moveTrack(${idx}, 1)" title="Down"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="6 9 12 15 18 9"/></svg></button>
+                <button class="btn btn-xs btn-icon btn-ghost" style="color:var(--status-danger);" onclick="removeTrack(${idx})" title="Remove track"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              ` : ''}
             </div>
           </div>
         `).join('');
       }
 
-      document.getElementById('drawerDirtyStatus').textContent = state.drawerDirty ? 'Unsaved track changes' : 'No unsaved changes';
-      document.getElementById('drawerDiscardBtn').disabled = !state.drawerDirty;
-      document.getElementById('drawerSaveBtn').disabled = !state.drawerDirty || !canSave;
+      document.getElementById('inspTrackSaveBar').classList.toggle('hidden', !state.inspTracksDirty || !canEdit);
     }
 
     function moveTrack(idx, dir) {
       if (dir === 'top') {
         if (idx === 0) return;
-        const [item] = state.drawerTracks.splice(idx, 1);
-        state.drawerTracks.unshift(item);
+        const [m] = state.inspTracks.splice(idx, 1);
+        state.inspTracks.unshift(m);
       } else {
-        const target = idx + dir;
-        if (target < 0 || target >= state.drawerTracks.length) return;
-        const [item] = state.drawerTracks.splice(idx, 1);
-        state.drawerTracks.splice(target, 0, item);
+        const to = idx + dir;
+        if (to < 0 || to >= state.inspTracks.length) return;
+        const [m] = state.inspTracks.splice(idx, 1);
+        state.inspTracks.splice(to, 0, m);
       }
-      state.drawerDirty = true;
-      renderTrackDrawer();
+      state.inspTracksDirty = true;
+      renderInspectorTracks();
     }
 
-    function removeTrackAt(idx) {
-      state.drawerTracks.splice(idx, 1);
-      state.drawerDirty = true;
-      renderTrackDrawer();
+    function removeTrack(idx) {
+      state.inspTracks.splice(idx, 1);
+      state.inspTracksDirty = true;
+      renderInspectorTracks();
     }
 
     function arrangeTracks(mode) {
-      const arr = state.drawerTracks;
+      if (!mode) return;
+      const arr = state.inspTracks;
       if (mode === 'title') arr.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
       else if (mode === 'artist') arr.sort((a, b) => (a.artists || '').localeCompare(b.artists || ''));
       else if (mode === 'album') arr.sort((a, b) => (a.album || '').localeCompare(b.album || ''));
@@ -2093,114 +2412,93 @@
         }
       } else if (mode === 'dedupe') {
         const seen = new Set();
-        state.drawerTracks = arr.filter(t => {
-          const key = t.uri || `${t.name}|${t.artists}`.toLowerCase();
-          if (seen.has(key)) return false;
-          seen.add(key);
+        state.inspTracks = arr.filter(t => {
+          const k = t.uri || `${t.name}|${t.artists}`.toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
           return true;
         });
       }
-      state.drawerDirty = true;
-      renderTrackDrawer();
+      state.inspTracksDirty = true;
+      renderInspectorTracks();
     }
 
-    function discardTrackChanges() {
-      state.drawerTracks = state.drawerOriginalTracks.map(t => ({ ...t }));
-      state.drawerDirty = false;
-      renderTrackDrawer();
+    function revertInspectorTracks() {
+      state.inspTracks = state.inspOriginalTracks.map(t => ({ ...t }));
+      state.inspTracksDirty = false;
+      renderInspectorTracks();
     }
 
-    function onTrackDragStart(e, idx) {
-      state.dragTrackIdx = idx;
-      e.currentTarget.classList.add('dragging');
-    }
-    function onTrackDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+    function onTrackDragStart(e, idx) { state.dragTrackIdx = idx; e.currentTarget.classList.add('dragging'); }
+    function onTrackDragOver(e) { if (state.dragTrackIdx !== null) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); } }
     function onTrackDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
     function onTrackDrop(e, toIdx) {
       e.preventDefault();
       e.currentTarget.classList.remove('drag-over');
-      const fromIdx = state.dragTrackIdx;
-      if (fromIdx === null || fromIdx === toIdx) return;
-      const [moved] = state.drawerTracks.splice(fromIdx, 1);
-      state.drawerTracks.splice(toIdx, 0, moved);
-      state.drawerDirty = true;
-      renderTrackDrawer();
+      if (state.dragTrackIdx === null || state.dragTrackIdx === toIdx) return;
+      const [m] = state.inspTracks.splice(state.dragTrackIdx, 1);
+      state.inspTracks.splice(toIdx, 0, m);
+      state.inspTracksDirty = true;
+      renderInspectorTracks();
     }
-    function onTrackDragEnd(e) {
-      e.currentTarget.classList.remove('dragging');
-      state.dragTrackIdx = null;
-    }
+    function onTrackDragEnd(e) { e.currentTarget.classList.remove('dragging'); state.dragTrackIdx = null; }
 
-    async function saveTrackArrangement() {
-      const id = state.drawerPlaylistId;
-      const btn = document.getElementById('drawerSaveBtn');
+    async function saveInspectorTracks() {
+      const id = state.activePlaylistId;
+      const pl = state.playlists.find(p => p.id === id);
+      if (!pl) return;
+      const btn = document.getElementById('inspTrackSaveBtn');
       btn.disabled = true;
       btn.textContent = 'Saving...';
-
       try {
-        const validTracks = state.drawerTracks.filter(t => t.uri && !t.uri.startsWith('spotify:local:'));
-        const skipped = state.drawerTracks.length - validTracks.length;
-
+        const valid = state.inspTracks.filter(t => t.uri && !t.uri.startsWith('spotify:local:'));
+        const skipped = state.inspTracks.length - valid.length;
         if (state.demoMode) {
-          await sleep(100);
-          state.demoTracks[id] = validTracks.map(t => ({ ...t }));
-          const pl = state.playlists.find(p => p.id === id);
-          if (pl) pl.tracks.total = validTracks.length;
+          await sleep(80);
+          state.demoTracks[id] = valid.map(t => ({ ...t }));
         } else {
-          const uris = validTracks.map(t => t.uri);
-          // PUT first 100 (or empty array to clear), then POST remaining in chunks of 100
-          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}/tracks`, {
-            method: 'PUT',
-            body: JSON.stringify({ uris: uris.slice(0, 100) }),
-          });
-          for (let i = 100; i < uris.length; i += 100) {
-            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}/tracks`, {
-              method: 'POST',
-              body: JSON.stringify({ uris: uris.slice(i, i + 100) }),
-            });
-          }
-          const pl = state.playlists.find(p => p.id === id);
-          if (pl) pl.tracks.total = uris.length;
+          await apiReplacePlaylistItems(id, valid.map(t => t.uri));
         }
-
-        state.drawerOriginalTracks = state.drawerTracks.map(t => ({ ...t }));
-        state.drawerDirty = false;
-        renderTrackDrawer();
+        pl.tracks.total = valid.length;
+        state.inspOriginalTracks = state.inspTracks.map(t => ({ ...t }));
+        state.inspTracksDirty = false;
+        renderInspectorTracks();
         renderLibrary();
-        renderOrganize();
-        showToast(skipped ? `Saved (${skipped} local track(s) skipped)` : 'Track arrangement saved to Spotify', 'success');
+        showToast(skipped ? `Saved (${skipped} local track skipped)` : 'Track arrangement saved', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
-        btn.textContent = 'Save Arrangement to Spotify';
-        renderTrackDrawer();
-      }
-    }
-
-    /* ========================================================================
-       11. BATCH EXPORT ENGINE
-       ======================================================================== */
-    async function exportSelectedPlaylists() {
-      const ids = Array.from(state.selectedIds);
-      const format = document.getElementById('exportFormat').value;
-      const btn = document.getElementById('exportRunBtn');
-      btn.disabled = true;
-      btn.textContent = 'Exporting...';
-      try {
-        await runExportForIds(ids, format);
-      } finally {
         btn.disabled = false;
-        btn.textContent = 'Export Selected';
+        btn.textContent = 'Save Track Changes';
       }
     }
 
-    async function runExportForIds(ids, format) {
+    /* Inspector Export Menu */
+    function toggleExportMenu(e) {
+      e.stopPropagation();
+      document.getElementById('inspExportMenu').classList.toggle('hidden');
+    }
+
+    async function exportSingleInspector(fmt) {
+      document.getElementById('inspExportMenu').classList.add('hidden');
+      if (state.activePlaylistId) await runExportForIds([state.activePlaylistId], fmt);
+    }
+
+    /* ==========================================================================
+       11. EXPORT ENGINE (CSV, JSON, M3U8, ZIP)
+       ========================================================================== */
+    async function bulkExport(fmt) {
+      const ids = Array.from(state.selectedIds);
+      if (!ids.length) return;
+      await runExportForIds(ids, fmt);
+    }
+
+    async function runExportForIds(ids, fmt) {
       const targets = state.playlists.filter(p => ids.includes(p.id));
       if (!targets.length) return;
-
       const exported = [];
       for (const pl of targets) {
-        const tracks = await fetchPlaylistTracks(pl);
+        const tracks = await apiReadPlaylistItems(pl);
         exported.push({
           id: pl.id,
           name: pl.name,
@@ -2213,8 +2511,7 @@
       }
 
       const stamp = new Date().toISOString().slice(0, 10);
-
-      if (format === 'single-json') {
+      if (fmt === 'single-json' || fmt === 'json') {
         const payload = {
           app: 'CrateSync',
           exported_at: new Date().toISOString(),
@@ -2222,12 +2519,22 @@
           custom_order: state.customOrder,
           playlists: exported,
         };
-        triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `cratesync_${stamp}.json`);
-      } else if (format === 'csv') {
+        const fname = exported.length === 1 ? `${sanitizeFilename(exported[0].name)}.json` : `cratesync_${stamp}.json`;
+        triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), fname);
+      } else if (fmt === 'csv') {
         const headers = ['Playlist', 'Track URI', 'Track Name', 'Artist Name(s)', 'Album Name', 'ISRC', 'Duration (ms)'];
         const rows = [];
         exported.forEach(p => p.tracks.forEach(t => rows.push([p.name, t.uri, t.name, t.artists, t.album, t.isrc, t.duration_ms])));
-        triggerDownload(new Blob([serializeCSV(headers, rows)], { type: 'text/csv;charset=utf-8' }), `cratesync_${stamp}.csv`);
+        const fname = exported.length === 1 ? `${sanitizeFilename(exported[0].name)}.csv` : `cratesync_${stamp}.csv`;
+        triggerDownload(new Blob([serializeCSV(headers, rows)], { type: 'text/csv;charset=utf-8' }), fname);
+      } else if (fmt === 'm3u8') {
+        const p = exported[0];
+        const lines = ['#EXTM3U', `#PLAYLIST:${p.name}`];
+        p.tracks.forEach(t => {
+          lines.push(`#EXTINF:${Math.round((t.duration_ms || 0) / 1000)},${t.artists} - ${t.name}`);
+          lines.push(t.uri || `${t.artists} - ${t.name}`);
+        });
+        triggerDownload(new Blob([lines.join('\n')], { type: 'audio/x-mpegurl' }), `${sanitizeFilename(p.name)}.m3u8`);
       } else {
         const zip = new JSZip();
         const used = new Map();
@@ -2237,34 +2544,22 @@
           const n = used.get(base) || 0;
           used.set(base, n + 1);
           if (n > 0) base += `_${n + 1}`;
-
-          if (format === 'm3u8') {
-            const lines = ['#EXTM3U', `#PLAYLIST:${p.name}`];
-            p.tracks.forEach(t => {
-              lines.push(`#EXTINF:${Math.round((t.duration_ms || 0) / 1000)},${t.artists} - ${t.name}`);
-              lines.push(t.uri || `${t.artists} - ${t.name}`);
-            });
-            zip.file(`${base}.m3u8`, lines.join('\n'));
-          } else {
-            const fname = `${base}.csv`;
-            const headers = ['Track URI', 'Track Name', 'Artist Name(s)', 'Album Name', 'ISRC', 'Duration (ms)'];
-            const rows = p.tracks.map(t => [t.uri, t.name, t.artists, t.album, t.isrc, t.duration_ms]);
-            zip.file(fname, serializeCSV(headers, rows));
-            manifest.push({ filename: fname, name: p.name, description: p.description, public: p.public, favorite: p.favorite, order_index: p.order_index });
-          }
+          const fname = `${base}.csv`;
+          const headers = ['Track URI', 'Track Name', 'Artist Name(s)', 'Album Name', 'ISRC', 'Duration (ms)'];
+          const rows = p.tracks.map(t => [t.uri, t.name, t.artists, t.album, t.isrc, t.duration_ms]);
+          zip.file(fname, serializeCSV(headers, rows));
+          manifest.push({ filename: fname, name: p.name, description: p.description, public: p.public, favorite: p.favorite, order_index: p.order_index });
         }
-        if (format === 'zip-csv') {
-          zip.file('playlists_metadata.json', JSON.stringify(manifest, null, 2));
-        }
+        zip.file('playlists_metadata.json', JSON.stringify(manifest, null, 2));
         const blob = await zip.generateAsync({ type: 'blob' });
         triggerDownload(blob, `cratesync_${stamp}.zip`);
       }
-      showToast(`Exported ${exported.length} playlist(s)`, 'success');
+      showToast(`Exported ${exported.length} playlist${exported.length === 1 ? '' : 's'}`, 'success');
     }
 
-    /* ========================================================================
-       12. TAB 3: BULK IMPORT
-       ======================================================================== */
+    /* ==========================================================================
+       12. BULK IMPORT VIEW & 2-PASS TRACK SEARCH
+       ========================================================================== */
     function initDropzone() {
       const dz = document.getElementById('dropzone');
       const fi = document.getElementById('importFileInput');
@@ -2277,9 +2572,8 @@
     async function handleImportFiles(files) {
       let added = 0;
       for (const f of Array.from(files)) {
-        const lower = f.name.toLowerCase();
         try {
-          if (lower.endsWith('.zip')) {
+          if (f.name.toLowerCase().endsWith('.zip')) {
             const zip = await JSZip.loadAsync(f);
             const metaMap = new Map();
             const mf = zip.file('playlists_metadata.json');
@@ -2290,26 +2584,32 @@
               if (entry.dir || path.startsWith('__MACOSX') || path.endsWith('playlists_metadata.json')) continue;
               const base = path.split('/').pop();
               if (/\.(csv|json|m3u8?|txt)$/i.test(base)) {
-                added += stageImportedContent(base, await entry.async('string'), metaMap.get(base));
+                added += stageFile(base, await entry.async('string'), metaMap.get(base));
               }
             }
           } else {
-            added += stageImportedContent(f.name, await f.text(), null);
+            added += stageFile(f.name, await f.text(), null);
           }
         } catch (err) {
           showToast(`Failed reading ${f.name}: ${err.message}`, 'error');
         }
       }
       if (added) {
-        renderImportQueue();
-        showToast(`Staged ${added} playlist(s)`, 'success');
+        renderStaged();
+        showToast(`Staged ${added} playlist${added === 1 ? '' : 's'}`, 'success');
       } else {
-        showToast('No tracks found in uploaded file(s)', 'warn');
+        showToast('No tracks found in file(s)', 'warn');
       }
     }
 
-    function stageImportedContent(filename, content, meta) {
-      const cleanName = filename.replace(/\.(csv|json|m3u8?|txt)$/i, '').replace(/_+/g, ' ').trim() || 'Imported Playlist';
+    function stageFile(filename, content, meta) {
+      const base = filename.replace(/\.(csv|json|m3u8?|txt)$/i, '').replace(/_+/g, ' ').trim() || 'Imported Playlist';
+      const mkItem = (name, desc, pub, fav, tracks) => ({
+        id: 'stg_' + Math.random().toString(36).slice(2, 9),
+        name, description: desc || '', isPublic: pub !== undefined ? Boolean(pub) : true, favorite: Boolean(fav),
+        mode: 'create', targetId: '', tracks, expanded: false, status: 'Pending', error: '',
+      });
+
       if (filename.toLowerCase().endsWith('.json')) {
         const parsed = JSON.parse(content);
         const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.playlists) ? parsed.playlists : [parsed];
@@ -2319,19 +2619,7 @@
           const tracks = item.tracks.map(t => ({
             uri: t.uri || '', name: t.name || t.title || '', artists: Array.isArray(t.artists) ? t.artists.join(', ') : (t.artists || t.artist || ''), album: t.album || '', isrc: t.isrc || '',
           })).filter(t => t.uri || t.name);
-          if (tracks.length) {
-            state.stagedImports.push({
-              id: 'imp_' + Math.random().toString(36).slice(2, 9),
-              name: item.name || cleanName,
-              description: item.description || '',
-              isPublic: item.public !== undefined ? Boolean(item.public) : true,
-              favorite: Boolean(item.favorite),
-              mode: 'create',
-              targetId: '',
-              tracks,
-            });
-            c++;
-          }
+          if (tracks.length) { state.staged.push(mkItem(item.name || base, item.description, item.public, item.favorite, tracks)); c++; }
         }
         return c;
       }
@@ -2354,23 +2642,14 @@
           if (uri || name) tracks.push({ uri, name, artists: iArt >= 0 ? (r[iArt] || '').trim() : '', album: iAlb >= 0 ? (r[iAlb] || '').trim() : '', isrc: iIsrc >= 0 ? (r[iIsrc] || '').trim() : '' });
         }
         if (!tracks.length) return 0;
-        state.stagedImports.push({
-          id: 'imp_' + Math.random().toString(36).slice(2, 9),
-          name: meta?.name || cleanName,
-          description: meta?.description || '',
-          isPublic: meta?.public !== undefined ? Boolean(meta.public) : true,
-          favorite: Boolean(meta?.favorite),
-          mode: 'create',
-          targetId: '',
-          tracks,
-        });
+        state.staged.push(mkItem(meta?.name || base, meta?.description, meta?.public, meta?.favorite, tracks));
         return 1;
       }
 
       // M3U / M3U8 / TXT
       const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const tracks = [];
-      let pending = null, title = meta?.name || cleanName;
+      let pending = null, title = meta?.name || base;
       for (const l of lines) {
         if (l.startsWith('#PLAYLIST:')) title = l.slice(10).trim() || title;
         else if (l.startsWith('#EXTINF:')) {
@@ -2384,62 +2663,78 @@
         }
       }
       if (!tracks.length) return 0;
-      state.stagedImports.push({ id: 'imp_' + Math.random().toString(36).slice(2, 9), name: title, description: meta?.description || '', isPublic: true, favorite: false, mode: 'create', targetId: '', tracks });
+      state.staged.push(mkItem(title, meta?.description, true, false, tracks));
       return 1;
     }
 
-    function renderImportQueue() {
-      const sec = document.getElementById('importQueueSection');
-      const listEl = document.getElementById('importQueueList');
-      document.getElementById('importQueueCount').textContent = state.stagedImports.length;
-      sec.classList.toggle('hidden', state.stagedImports.length === 0);
-      if (!state.stagedImports.length) return;
+    function renderStaged() {
+      const wrap = document.getElementById('importQueueWrap');
+      const listEl = document.getElementById('stagedList');
+      document.getElementById('importCount').textContent = state.staged.length;
+      wrap.classList.toggle('hidden', state.staged.length === 0);
+      const hasFailed = state.staged.some(s => s.status === 'Failed');
+      document.getElementById('retryFailedBtn').classList.toggle('hidden', !hasFailed);
+      if (!state.staged.length) return;
 
       const owned = state.playlists.filter(p => isOwned(p));
-      listEl.innerHTML = state.stagedImports.map(item => `
-        <div style="padding:14px;border-bottom:1px solid var(--border);display:grid;gap:10px;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:8px;">
-            <input class="input" value="${escapeHtml(item.name)}" oninput="updateStaged('${item.id}','name',this.value)" placeholder="Playlist name" />
-            <input class="input" value="${escapeHtml(item.description)}" oninput="updateStaged('${item.id}','description',this.value)" placeholder="Description" />
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-            <div class="toolbar-group">
-              <span class="mono" style="font-size:12px;color:var(--text-secondary);">${item.tracks.length} tracks</span>
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-secondary);cursor:pointer;">
-                <input type="checkbox" class="checkbox" ${item.isPublic ? 'checked' : ''} onchange="updateStaged('${item.id}','isPublic',this.checked)" /> Public
-              </label>
-              <select class="select" onchange="updateStaged('${item.id}','mode',this.value); renderImportQueue();">
-                <option value="create" ${item.mode === 'create' ? 'selected' : ''}>Create New</option>
-                <option value="append" ${item.mode === 'append' ? 'selected' : ''}>Append to Existing</option>
-                <option value="replace" ${item.mode === 'replace' ? 'selected' : ''}>Replace Existing</option>
-              </select>
-              ${item.mode !== 'create' ? `
-                <select class="select" onchange="updateStaged('${item.id}','targetId',this.value)">
-                  <option value="">Select target...</option>
-                  ${owned.map(p => `<option value="${escapeHtml(p.id)}" ${item.targetId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
-                </select>
-              ` : ''}
+      listEl.innerHTML = state.staged.map(item => {
+        const badgeColor = item.status === 'Done' ? 'var(--status-live)' : item.status === 'Failed' ? 'var(--status-danger)' : 'var(--text-secondary)';
+        return `
+          <div class="staged-card">
+            <div class="staged-head">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:8px;">
+                <input class="input" value="${esc(item.name)}" oninput="updateStaged('${item.id}','name',this.value)" placeholder="Playlist name" />
+                <input class="input" value="${esc(item.description)}" oninput="updateStaged('${item.id}','description',this.value)" placeholder="Description" />
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                  <button class="btn btn-xs" onclick="toggleStagedExpand('${item.id}')">${item.expanded ? 'Hide' : 'Show'} ${item.tracks.length} tracks</button>
+                  <label class="switch">
+                    <input type="checkbox" ${item.isPublic ? 'checked' : ''} onchange="updateStaged('${item.id}','isPublic',this.checked)" />
+                    <span class="switch-track"></span>
+                    <span>${item.isPublic ? 'Public' : 'Private'}</span>
+                  </label>
+                  <select class="select" style="height:24px;font-size:11.5px;padding:0 6px;" onchange="updateStaged('${item.id}','mode',this.value); renderStaged();">
+                    <option value="create" ${item.mode === 'create' ? 'selected' : ''}>Create New</option>
+                    <option value="append" ${item.mode === 'append' ? 'selected' : ''}>Append</option>
+                    <option value="replace" ${item.mode === 'replace' ? 'selected' : ''}>Replace</option>
+                  </select>
+                  ${item.mode !== 'create' ? `
+                    <select class="select" style="height:24px;font-size:11.5px;padding:0 6px;" onchange="updateStaged('${item.id}','targetId',this.value)">
+                      <option value="">Select target...</option>
+                      ${owned.map(p => `<option value="${esc(p.id)}" ${item.targetId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+                    </select>
+                  ` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="mono" style="font-size:11.5px;color:${badgeColor};">${esc(item.status)}</span>
+                  <button class="btn btn-xs btn-danger" onclick="removeStaged('${item.id}')">Remove</button>
+                </div>
+              </div>
+              ${item.error ? `<div class="mono" style="font-size:11.5px;color:var(--status-danger);">${esc(item.error)}</div>` : ''}
             </div>
-            <button class="btn btn-xs btn-danger" onclick="removeStaged('${item.id}')">Remove</button>
+            ${item.expanded ? `
+              <div class="staged-tracks">
+                ${item.tracks.map((t, idx) => `
+                  <div class="staged-track-item">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.name || t.uri)}${t.artists ? ' — ' + esc(t.artists) : ''}</span>
+                    <button class="btn btn-xs btn-icon btn-ghost" onclick="removeStagedTrack('${item.id}',${idx})" title="Remove track">×</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function updateStaged(id, key, val) {
-      const it = state.stagedImports.find(x => x.id === id);
-      if (it) it[key] = val;
-    }
-
-    function removeStaged(id) {
-      state.stagedImports = state.stagedImports.filter(x => x.id !== id);
-      renderImportQueue();
-    }
-
-    function clearImportQueue() {
-      state.stagedImports = [];
-      renderImportQueue();
-    }
+    function updateStaged(id, k, v) { const it = state.staged.find(x => x.id === id); if (it) it[k] = v; }
+    function toggleStagedExpand(id) { const it = state.staged.find(x => x.id === id); if (it) { it.expanded = !it.expanded; renderStaged(); } }
+    function removeStaged(id) { state.staged = state.staged.filter(x => x.id !== id); renderStaged(); }
+    function removeStagedTrack(id, idx) { const it = state.staged.find(x => x.id === id); if (it) { it.tracks.splice(idx, 1); renderStaged(); } }
+    function clearImportQueue() { state.staged = []; renderStaged(); }
+    function setAllStagedPublic(pub) { state.staged.forEach(s => s.isPublic = pub); renderStaged(); }
+    function setAllStagedMode(mode) { if (!mode) return; state.staged.forEach(s => s.mode = mode); renderStaged(); }
 
     function extractTrackUri(raw) {
       if (!raw) return null;
@@ -2453,281 +2748,260 @@
     async function resolveTrackUri(t) {
       const direct = extractTrackUri(t.uri);
       if (direct) return direct;
-      if (state.demoMode) {
-        await sleep(20);
-        return 'spotify:track:6habFhsOp2NvshLv26DqMb';
-      }
-      if (t.isrc) {
-        try {
-          const r = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent('isrc:' + t.isrc)}`);
-          if (r?.tracks?.items?.[0]?.uri) return r.tracks.items[0].uri;
-        } catch {}
-      }
+      if (state.demoMode) { await sleep(15); return 'spotify:track:6habFhsOp2NvshLv26DqMb'; }
+
+      const firstArtist = (t.artists || '').split(/[;,]/)[0].trim();
+      const cacheKey = `${(t.name || '').toLowerCase()}|${firstArtist.toLowerCase()}`;
+      if (state.searchCache.has(cacheKey)) return state.searchCache.get(cacheKey);
+
+      const searchOnce = async (q) => {
+        const res = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=5&q=${encodeURIComponent(q)}`);
+        return res?.tracks?.items?.[0]?.uri || null;
+      };
+
+      let found = null;
       if (t.name) {
-        const artist = (t.artists || '').split(',')[0].trim();
         try {
-          const q = artist ? `track:"${t.name}" artist:"${artist}"` : t.name;
-          const r = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent(q)}`);
-          if (r?.tracks?.items?.[0]?.uri) return r.tracks.items[0].uri;
+          found = await searchOnce(firstArtist ? `${t.name} ${firstArtist}` : t.name);
         } catch {}
+        if (!found) {
+          const stripped = t.name.replace(/\s*[-–(].*?(remaster|live|version|edit|feat\.?|mono|stereo).*$/i, '').trim();
+          if (stripped && stripped !== t.name) {
+            try { found = await searchOnce(firstArtist ? `${stripped} ${firstArtist}` : stripped); } catch {}
+          }
+        }
       }
-      return null;
+      state.searchCache.set(cacheKey, found);
+      return found;
     }
 
-    async function runBulkImport() {
-      for (const it of state.stagedImports) {
+    async function runBulkImport(retryOnly) {
+      const targets = retryOnly ? state.staged.filter(s => s.status === 'Failed') : state.staged.filter(s => s.status !== 'Done');
+      if (!targets.length) return;
+      for (const it of targets) {
         if (it.mode !== 'create' && !it.targetId) return showToast(`Select a target playlist for "${it.name}"`, 'warn');
       }
-      const btn = document.getElementById('runImportBtn');
-      const box = document.getElementById('importProgressBox');
-      const fill = document.getElementById('importProgressFill');
-      const unmatchedBar = document.getElementById('unmatchedBar');
-      btn.disabled = true;
-      box.classList.remove('hidden');
-      unmatchedBar.classList.add('hidden');
-      state.unmatchedTracks = [];
 
-      const total = state.stagedImports.reduce((s, i) => s + i.tracks.length, 0) || 1;
+      const btn = document.getElementById('runImportBtn');
+      const panel = document.getElementById('importProgressPanel');
+      const fill = document.getElementById('importProgressFill');
+      btn.disabled = true;
+      panel.classList.remove('hidden');
+      document.getElementById('unmatchedRow').classList.add('hidden');
+      if (!retryOnly) state.unmatched = [];
+
+      const total = targets.reduce((s, i) => s + i.tracks.length, 0) || 1;
       let done = 0, matched = 0, unmatched = 0;
 
-      try {
-        for (const it of state.stagedImports) {
-          document.getElementById('importStatusText').textContent = `Importing "${it.name}"...`;
+      for (const it of targets) {
+        it.status = 'Matching...';
+        it.error = '';
+        renderStaged();
+        document.getElementById('importProgressLabel').textContent = `Processing "${it.name}"...`;
+
+        try {
           const uris = [];
           for (const t of it.tracks) {
             const u = await resolveTrackUri(t);
             if (u) { uris.push(u); matched++; }
-            else { unmatched++; state.unmatchedTracks.push({ playlist: it.name, ...t }); }
+            else { unmatched++; state.unmatched.push({ playlist: it.name, ...t }); }
             done++;
             document.getElementById('impMatched').textContent = matched;
             document.getElementById('impUnmatched').textContent = unmatched;
             fill.style.width = `${Math.round((done / total) * 100)}%`;
           }
 
+          it.status = 'Creating...';
+          renderStaged();
+
           let targetId = it.targetId;
           if (state.demoMode) {
             if (it.mode === 'create') {
               targetId = 'demo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-              state.playlists.push({ id: targetId, name: it.name, description: it.description, public: it.isPublic, owner: state.user, images: [], tracks: { total: uris.length } });
+              state.playlists.push({ id: targetId, name: it.name, description: sanitizeDescription(it.description), public: it.isPublic, owner: state.user, images: [], tracks: { total: uris.length } });
               state.demoTracks[targetId] = it.tracks.slice(0, uris.length);
             } else {
               const p = state.playlists.find(x => x.id === targetId);
               if (p) {
-                p.name = it.name; p.description = it.description; p.public = it.isPublic;
+                p.name = it.name; p.description = sanitizeDescription(it.description); p.public = it.isPublic;
                 state.demoTracks[targetId] = it.mode === 'replace' ? it.tracks.slice(0, uris.length) : [...(state.demoTracks[targetId] || []), ...it.tracks.slice(0, uris.length)];
                 p.tracks.total = state.demoTracks[targetId].length;
               }
             }
           } else {
             if (it.mode === 'create') {
-              const c = await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.user.id)}/playlists`, {
-                method: 'POST',
-                body: JSON.stringify({ name: it.name, description: it.description, public: it.isPublic }),
-              });
-              targetId = c.id;
+              const created = await apiCreatePlaylist(it.name, it.description, it.isPublic);
+              targetId = created.id;
             } else {
-              await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(targetId)}`, {
-                method: 'PUT',
-                body: JSON.stringify({ name: it.name, description: it.description, public: it.isPublic }),
-              });
+              await apiUpdatePlaylistDetails(targetId, it.name, it.description, it.isPublic);
             }
-            for (let i = 0; i < uris.length; i += 100) {
-              await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(targetId)}/tracks`, {
-                method: (it.mode === 'replace' && i === 0) ? 'PUT' : 'POST',
-                body: JSON.stringify({ uris: uris.slice(i, i + 100) }),
-              });
+            if (uris.length) {
+              if (it.mode === 'replace') await apiReplacePlaylistItems(targetId, uris);
+              else await apiAddPlaylistItems(targetId, uris);
             }
           }
           if (it.favorite && targetId) state.favorites.add(targetId);
+          it.status = 'Done';
+        } catch (err) {
+          it.status = 'Failed';
+          it.error = err.message;
         }
-
-        syncCustomOrder();
-        if (state.unmatchedTracks.length) unmatchedBar.classList.remove('hidden');
-        document.getElementById('importStatusText').textContent = 'Import complete';
-        showToast('Bulk import complete', 'success');
-        await refreshLibrary();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
+        renderStaged();
       }
+
+      syncCustomOrder();
+      if (state.unmatched.length) document.getElementById('unmatchedRow').classList.remove('hidden');
+      document.getElementById('importProgressLabel').textContent = 'Import finished';
+      btn.disabled = false;
+      await refreshLibrary();
     }
 
     function downloadUnmatchedCsv() {
       const headers = ['Playlist', 'Track Name', 'Artist', 'Album', 'Original URI', 'ISRC'];
-      const rows = state.unmatchedTracks.map(t => [t.playlist, t.name, t.artists, t.album, t.uri, t.isrc]);
+      const rows = state.unmatched.map(t => [t.playlist, t.name, t.artists, t.album, t.uri, t.isrc]);
       triggerDownload(new Blob([serializeCSV(headers, rows)], { type: 'text/csv;charset=utf-8' }), 'unmatched_tracks.csv');
     }
 
-    /* ========================================================================
-       13. TAB 4: METADATA EDITOR & SINGLE EDIT MODAL
-       ======================================================================== */
-    function renderMetadata() {
-      const owned = getOrderedPlaylists('custom', false).filter(p => isOwned(p));
-      const rowsEl = document.getElementById('metadataRows');
-      if (!owned.length) {
-        rowsEl.innerHTML = `<div style="padding:36px;text-align:center;color:var(--text-secondary);">No owned playlists found.</div>`;
+    /* ==========================================================================
+       13. BATCH METADATA EDITOR MODAL
+       ========================================================================== */
+    function openBatchEditModal(fromSelection = false) {
+      state.batchDrafts = {};
+      const selOwned = fromSelection
+        ? state.playlists.filter(p => state.selectedIds.has(p.id) && isOwned(p))
+        : state.playlists.filter(p => isOwned(p));
+      state.batchTargetIds = selOwned.map(p => p.id);
+      renderBatchModal();
+      document.getElementById('batchModal').classList.remove('hidden');
+    }
+
+    function closeBatchEditModal() {
+      document.getElementById('batchModal').classList.add('hidden');
+    }
+
+    function renderBatchModal() {
+      const list = state.playlists.filter(p => state.batchTargetIds?.includes(p.id));
+      const rowsEl = document.getElementById('batchRows');
+      if (!list.length) {
+        rowsEl.innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);">No owned playlists to edit.</div>`;
       } else {
-        rowsEl.innerHTML = owned.map(pl => {
-          const d = state.metaDrafts[pl.id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
-          const mod = Boolean(state.metaDrafts[pl.id]);
+        rowsEl.innerHTML = list.map(pl => {
+          const d = state.batchDrafts[pl.id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
+          const mod = Boolean(state.batchDrafts[pl.id]);
           return `
-            <div class="meta-row">
-              <span class="modified-dot ${mod ? 'on' : ''}" title="${mod ? 'Modified' : ''}"></span>
-              <input class="input" value="${escapeHtml(d.name)}" oninput="updateMetaDraft('${escapeHtml(pl.id)}','name',this.value)" />
-              <input class="input" value="${escapeHtml(d.description)}" oninput="updateMetaDraft('${escapeHtml(pl.id)}','description',this.value)" placeholder="Description" />
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;">
-                <input type="checkbox" class="checkbox" ${d.isPublic ? 'checked' : ''} onchange="updateMetaDraft('${escapeHtml(pl.id)}','isPublic',this.checked)" />
-                Public
+            <div class="batch-row">
+              <span class="dot" style="background:${mod ? 'var(--status-star)' : 'transparent'}"></span>
+              <input class="input" value="${esc(d.name)}" oninput="updateBatchDraft('${esc(pl.id)}','name',this.value)" />
+              <input class="input" value="${esc(d.description)}" oninput="updateBatchDraft('${esc(pl.id)}','description',this.value)" placeholder="Description" />
+              <label class="switch">
+                <input type="checkbox" ${d.isPublic ? 'checked' : ''} onchange="updateBatchDraft('${esc(pl.id)}','isPublic',this.checked)" />
+                <span class="switch-track"></span>
               </label>
             </div>
           `;
         }).join('');
       }
-      updateMetadataSaveBar();
+      updateBatchFooter();
     }
 
-    function updateMetaDraft(id, field, val) {
+    function updateBatchDraft(id, field, val) {
       const pl = state.playlists.find(p => p.id === id);
       if (!pl) return;
-      const cur = state.metaDrafts[id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
+      const cur = state.batchDrafts[id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
       cur[field] = val;
       const changed = cur.name !== (pl.name || '') || cur.description !== (pl.description || '') || cur.isPublic !== Boolean(pl.public);
-      if (changed) state.metaDrafts[id] = cur;
-      else delete state.metaDrafts[id];
-      updateMetadataSaveBar();
+      if (changed) state.batchDrafts[id] = cur;
+      else delete state.batchDrafts[id];
+      updateBatchFooter();
     }
 
-    function updateMetadataSaveBar() {
-      const count = Object.keys(state.metaDrafts).length;
-      document.getElementById('metaUnsavedLabel').textContent = `${count} unsaved change${count === 1 ? '' : 's'}`;
-      document.getElementById('metadataSaveBar').classList.toggle('hidden', state.activeTab !== 'metadata' || count === 0);
+    function updateBatchFooter() {
+      const n = Object.keys(state.batchDrafts).length;
+      document.getElementById('batchDirtyCount').textContent = `${n} modified`;
+      const btn = document.getElementById('batchSaveBtn');
+      btn.textContent = `Save All Changes (${n})`;
+      btn.disabled = n === 0;
     }
 
-    function revertMetadataDrafts() {
-      state.metaDrafts = {};
-      renderMetadata();
-      showToast('Reverted unsaved changes');
-    }
-
-    async function saveMetadataDrafts() {
-      const entries = Object.entries(state.metaDrafts);
+    async function saveBatchMetadata() {
+      const entries = Object.entries(state.batchDrafts);
       if (!entries.length) return;
-      const btn = document.getElementById('metaSaveBtn');
+      const btn = document.getElementById('batchSaveBtn');
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
         for (const [id, d] of entries) {
-          const payload = { name: d.name.trim() || 'Untitled', description: d.description.trim(), public: d.isPublic };
-          if (!state.demoMode) {
-            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
-          } else {
-            await sleep(50);
-          }
+          const cleanDesc = sanitizeDescription(d.description);
+          const cleanName = d.name.trim() || 'Untitled';
+          if (!state.demoMode) await apiUpdatePlaylistDetails(id, cleanName, cleanDesc, d.isPublic);
           const pl = state.playlists.find(p => p.id === id);
-          if (pl) { pl.name = payload.name; pl.description = payload.description; pl.public = payload.public; }
-          delete state.metaDrafts[id];
+          if (pl) { pl.name = cleanName; pl.description = cleanDesc; pl.public = d.isPublic; }
+          delete state.batchDrafts[id];
         }
-        renderAllViews();
-        showToast(`Saved ${entries.length} playlist(s)`, 'success');
+        closeBatchEditModal();
+        renderLibrary();
+        if (state.activePlaylistId) selectPlaylist(state.activePlaylistId);
+        showToast(`Saved ${entries.length} playlist${entries.length === 1 ? '' : 's'}`, 'success');
       } catch (err) {
         showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Changes to Spotify';
+        updateBatchFooter();
       }
     }
 
-    function openEditModal(id) {
-      const pl = state.playlists.find(p => p.id === id);
-      if (!pl) return;
-      document.getElementById('editModalId').value = pl.id;
-      document.getElementById('editModalName').value = pl.name || '';
-      document.getElementById('editModalDesc').value = pl.description || '';
-      document.getElementById('editModalPublic').checked = Boolean(pl.public);
-      document.getElementById('editModalBackdrop').classList.remove('hidden');
-    }
-
-    function closeEditModal() {
-      document.getElementById('editModalBackdrop').classList.add('hidden');
-    }
-
-    async function saveSingleEdit() {
-      const id = document.getElementById('editModalId').value;
-      const name = document.getElementById('editModalName').value.trim();
-      const description = document.getElementById('editModalDesc').value.trim();
-      const isPublic = document.getElementById('editModalPublic').checked;
-      if (!name) return showToast('Name cannot be empty', 'warn');
-
-      const btn = document.getElementById('editModalSaveBtn');
-      btn.disabled = true;
-      try {
-        if (!state.demoMode) {
-          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ name, description, public: isPublic }) });
-        }
-        const pl = state.playlists.find(p => p.id === id);
-        if (pl) { pl.name = name; pl.description = description; pl.public = isPublic; }
-        delete state.metaDrafts[id];
-        closeEditModal();
-        renderAllViews();
-        showToast(`Updated "${name}"`, 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    /* ========================================================================
-       14. NAVIGATION, MODALS & INIT
-       ======================================================================== */
-    function switchTab(tab) {
-      state.activeTab = tab;
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`panel-${tab}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      updateSelectionBars();
-      updateMetadataSaveBar();
+    /* ==========================================================================
+       14. NAVIGATION, MODALS, KEYBOARD SHORTCUTS & INIT
+       ========================================================================== */
+    function switchView(v) {
+      state.view = v;
+      document.getElementById('view-library').classList.toggle('hidden', v !== 'library');
+      document.getElementById('view-import').classList.toggle('hidden', v !== 'import');
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+      updateBulkBar();
     }
 
     function openAuthModal() {
-      document.getElementById('modalClientId').value = localStorage.getItem('cratesync_client_id') || '';
-      document.getElementById('modalRedirectUri').value = localStorage.getItem('cratesync_redirect_uri') || (window.location.origin + window.location.pathname);
-      document.getElementById('authModalBackdrop').classList.remove('hidden');
+      const cid = localStorage.getItem('cratesync_client_id') || '';
+      const uri = localStorage.getItem('cratesync_redirect_uri') || (window.location.origin + window.location.pathname);
+      document.getElementById('modalClientId').value = cid;
+      document.getElementById('modalRedirectUri').value = uri;
+      checkUriWarning(uri, 'modalUriWarn');
+      document.getElementById('authModal').classList.remove('hidden');
     }
 
-    function closeAuthModal() {
-      document.getElementById('authModalBackdrop').classList.add('hidden');
-    }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
 
-    function updateAuthUI() {
+    function updateShellUI() {
       const live = Boolean(localStorage.getItem('cratesync_access_token')) && !state.demoMode;
       const active = live || state.demoMode;
-      document.getElementById('setupView').classList.toggle('hidden', active);
-      document.getElementById('workspaceView').classList.toggle('hidden', !active);
-      document.getElementById('desktopNav').classList.toggle('hidden', !active);
-      document.getElementById('mobileNav').classList.toggle('hidden', !active);
+      document.getElementById('setupScreen').classList.toggle('hidden', active);
+      document.getElementById('mainNav').classList.toggle('hidden', !active);
+      document.getElementById('topBatchBtn').classList.toggle('hidden', !active);
       document.getElementById('modalDisconnectBtn').classList.toggle('hidden', !active);
+      if (active) switchView(state.view);
+      else {
+        document.getElementById('view-library').classList.add('hidden');
+        document.getElementById('view-import').classList.add('hidden');
+        document.getElementById('bulkBar').classList.add('hidden');
+      }
 
       const dot = document.getElementById('statusDot');
       const lbl = document.getElementById('statusLabel');
       dot.className = 'dot' + (live ? ' live' : state.demoMode ? ' demo' : '');
-      lbl.textContent = live ? (state.user?.display_name || 'Connected') : state.demoMode ? 'Demo Workspace' : 'Disconnected';
+      lbl.textContent = live ? (state.user?.display_name || 'Connected') : state.demoMode ? 'Demo' : 'Disconnected';
+      checkMissingScopes();
     }
 
-    function renderAllViews() {
-      renderLibrary();
-      renderOrganize();
-      renderMetadata();
-      renderImportQueue();
-    }
+    document.addEventListener('click', () => {
+      document.getElementById('inspExportMenu')?.classList.add('hidden');
+    });
 
-    // Keyboard accessibility: Escape closes active modals/drawers
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        closeTrackDrawer();
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        document.getElementById('libSearch')?.focus();
+      } else if (e.key === 'Escape') {
         closeDeleteModal();
-        closeEditModal();
+        closeBatchEditModal();
         closeAuthModal();
       }
     });
@@ -2739,15 +3013,15 @@
       const savedUri = localStorage.getItem('cratesync_redirect_uri') || defUri;
       document.getElementById('setupClientId').value = savedCid;
       document.getElementById('setupRedirectUri').value = savedUri;
-      if (window.location.protocol === 'file:') document.getElementById('setupFileWarn').classList.remove('hidden');
+      checkUriWarning(savedUri, 'setupUriWarn');
 
       initDropzone();
       const authed = await handleOAuthCallback();
       if (authed || localStorage.getItem('cratesync_access_token')) {
-        updateAuthUI();
+        updateShellUI();
         await refreshLibrary();
       } else {
-        updateAuthUI();
+        updateShellUI();
       }
     });
   </script>
