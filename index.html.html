@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrateSync — Bulk Spotify Playlist Manager</title>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0d1117',
+              surface: '#161b22',
+              elevated: '#1c222b',
+              border: '#30363d',
+            },
+            spotify: {
+              DEFAULT: '#1db954',
+              hover: '#1ed760',
+              dim: 'rgba(29, 185, 84, 0.14)',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- JSZip for multi-playlist ZIP export & import -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* Custom scrollbar for dark studio theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-spotify/30 selection:text-white">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-40 bg-studio-surface/90 backdrop-blur-md border-b border-studio-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-spotify/15 border border-spotify/40 flex items-center justify-center text-spotify shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">CrateSync</h1>
+          <p class="text-[11px] text-slate-400 font-mono hidden sm:block">Bulk Spotify Playlist Manager</p>
+        </div>
+      </div>
+
+      <!-- Status & Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Connection Badge -->
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-studio-elevated border border-studio-border text-slate-300">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="statusText">Disconnected</span>
+        </div>
+
+        <!-- Demo Mode Toggle -->
+        <button id="headerDemoBtn" onclick="toggleDemoMode()" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+          Demo Mode
+        </button>
+
+        <!-- Setup Guide Button -->
+        <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-studio-border bg-studio-elevated text-slate-200 hover:bg-slate-700/60 transition cursor-pointer">
+          Setup Guide
+        </button>
+
+        <!-- Disconnect Button -->
+        <button id="disconnectBtn" onclick="disconnectSpotify()" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          Disconnect
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========== AUTH / WELCOME VIEW ========== -->
+    <section id="authView" class="max-w-3xl mx-auto space-y-6">
+      <!-- Hero Card -->
+      <div class="bg-studio-surface border border-studio-border rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-spotify/15 text-spotify border border-spotify/30 mb-3">100% Client-Side • Free • Any Device</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Export, Import & Bulk-Edit Spotify Playlists</h2>
+            <p class="text-sm text-slate-400 mt-2">
+              Batch-download your playlists to ZIP/CSV/JSON/M3U8, import multiple local files at once, and edit playlist names & descriptions in bulk—directly from your browser.
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Action: Try Demo Mode -->
+        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h3 class="text-sm font-semibold text-amber-200">Want to test it immediately?</h3>
+            <p class="text-xs text-amber-200/80 mt-0.5">Try full interactive Demo Mode with 6 sample playlists—real ZIP exports, CSV/JSON imports, and bulk editing work out of the box.</p>
+          </div>
+          <button onclick="enterDemoMode()" class="w-full sm:w-auto shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-amber-500/20 cursor-pointer">
+            Try Demo Mode
+          </button>
+        </div>
+
+        <!-- Spotify PKCE Connection Form -->
+        <div class="space-y-4 pt-2 border-t border-studio-border">
+          <h3 class="text-sm font-semibold text-white">Connect Your Spotify Account (OAuth 2.0 PKCE)</h3>
+
+          <div>
+            <label for="clientIdInput" class="block text-xs font-medium text-slate-300 mb-1.5">Spotify Client ID</label>
+            <input id="clientIdInput" type="text" placeholder="e.g. 4a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-spotify focus:ring-1 focus:ring-spotify" />
+          </div>
+
+          <div>
+            <label for="redirectUriInput" class="block text-xs font-medium text-slate-300 mb-1.5">Redirect URI (add this exact URL to your Spotify App)</label>
+            <div class="flex gap-2">
+              <input id="redirectUriInput" type="text" class="flex-1 px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-xs sm:text-sm font-mono text-slate-300 focus:outline-none focus:border-spotify" />
+              <button onclick="copyRedirectUri()" class="px-3.5 py-2.5 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-white shrink-0 transition cursor-pointer">
+                Copy
+              </button>
+            </div>
+            <p id="fileProtocolWarning" class="hidden text-xs text-amber-400 mt-1.5">
+              Note: Spotify OAuth does not allow <code class="font-mono">file://</code> URLs. Host this file free on GitHub Pages (<code class="font-mono">https://...</code>) or run locally via <code class="font-mono">http://127.0.0.1:8000</code>.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button onclick="startSpotifyAuth()" class="flex-1 px-5 py-3 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-sm transition shadow-lg shadow-spotify/20 flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+              </svg>
+              Connect with Spotify
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Setup Guide -->
+      <details class="bg-studio-surface border border-studio-border rounded-2xl overflow-hidden group">
+        <summary class="px-6 py-4 cursor-pointer flex items-center justify-between text-sm font-semibold text-white select-none hover:bg-studio-elevated/50 transition">
+          <span>How to get a free Spotify Client ID & run on any device</span>
+          <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+        <div class="px-6 pb-6 pt-2 text-sm text-slate-300 space-y-3 border-t border-studio-border">
+          <ol class="list-decimal list-inside space-y-2.5 leading-relaxed">
+            <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer" class="text-spotify hover:underline font-medium">developer.spotify.com/dashboard</a> and log in with your free or premium Spotify account.</li>
+            <li>Click <strong>Create app</strong>, give it any name (e.g. <em>CrateSync</em>) and description.</li>
+            <li>Under <strong>Redirect URIs</strong>, paste your Redirect URI shown above:
+              <ul class="list-disc list-inside ml-5 mt-1 text-xs text-slate-400 space-y-1">
+                <li><strong>Any device (Phone, Tablet, PC):</strong> Save this HTML file as <code class="font-mono text-slate-200">index.html</code> and host it free on <strong>GitHub Pages</strong> or <strong>Netlify Drop</strong>, then use its <code class="font-mono text-slate-200">https://...</code> URL.</li>
+                <li><strong>Local computer:</strong> Run <code class="font-mono text-slate-200">python -m http.server 8000</code> in the folder and open <code class="font-mono text-slate-200">http://127.0.0.1:8000/cratesync.html</code>.</li>
+              </ul>
+            </li>
+            <li>Check <strong>Web API</strong> under APIs used, then click <strong>Save</strong>.</li>
+            <li>Open your app's <strong>Settings</strong>, copy the <strong>Client ID</strong>, paste it above, and click <strong>Connect with Spotify</strong>!</li>
+          </ol>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== APP WORKSPACE (CONNECTED OR DEMO) ========== -->
+    <section id="appView" class="hidden space-y-6">
+      <!-- Navigation Tabs -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-studio-border pb-3">
+        <nav class="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0" aria-label="Tabs">
+          <button id="tabBtn-library" onclick="switchTab('library')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer">
+            1. Spotify Library & Export
+          </button>
+          <button id="tabBtn-import" onclick="switchTab('import')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer">
+            2. Bulk Import to Spotify
+          </button>
+          <button id="tabBtn-editor" onclick="switchTab('editor')" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer">
+            3. Quick Metadata Editor
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button onclick="refreshLibrary()" class="px-3 py-1.5 rounded-lg bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Refresh Library
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1: SPOTIFY LIBRARY & EXPORT ==================== -->
+      <div id="tab-library" class="tab-panel space-y-5">
+        <!-- Filter & Selection Controls -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-studio-surface border border-studio-border rounded-2xl p-4">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="librarySearch" type="text" oninput="renderLibrary()" placeholder="Filter playlists by name, description, or owner..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-spotify" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="selectAllVisible()" class="px-3 py-2 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-200 transition cursor-pointer">
+              Select All
+            </button>
+            <button onclick="deselectAll()" class="px-3 py-2 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-200 transition cursor-pointer">
+              Deselect All
+            </button>
+            <span id="selectedCountBadge" class="px-3 py-2 rounded-xl bg-spotify/15 border border-spotify/30 text-spotify text-xs font-mono font-semibold">
+              0 selected
+            </span>
+          </div>
+        </div>
+
+        <!-- Sticky Batch Export Toolbar -->
+        <div id="exportToolbar" class="hidden sticky top-[65px] z-30 bg-studio-elevated/95 backdrop-blur-md border border-spotify/40 rounded-2xl p-4 shadow-xl shadow-black/40">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+              <label for="exportFormat" class="text-xs font-semibold text-slate-300 whitespace-nowrap">Export Format:</label>
+              <select id="exportFormat" class="flex-1 max-w-md px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-spotify">
+                <option value="zip-csv">ZIP of CSV files (Exportify-compatible + metadata manifest)</option>
+                <option value="zip-json">ZIP of JSON files (Full Metadata per playlist)</option>
+                <option value="single-json">Single Combined JSON Bundle</option>
+                <option value="zip-m3u8">ZIP of M3U8 playlist files</option>
+              </select>
+            </div>
+            <button id="exportSelectedBtn" onclick="exportSelectedPlaylists()" class="px-5 py-2.5 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span id="exportBtnLabel">Export Selected (0)</span>
+            </button>
+          </div>
+
+          <!-- Export Progress Bar -->
+          <div id="exportProgressContainer" class="hidden mt-3 pt-3 border-t border-studio-border space-y-1.5">
+            <div class="flex justify-between text-xs font-mono">
+              <span id="exportProgressText" class="text-slate-300">Preparing export...</span>
+              <span id="exportProgressPct" class="text-spotify">0%</span>
+            </div>
+            <div class="w-full h-2 bg-studio-bg rounded-full overflow-hidden">
+              <div id="exportProgressBar" class="h-full bg-spotify transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Playlist Grid -->
+        <div id="libraryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: BULK IMPORT TO SPOTIFY ==================== -->
+      <div id="tab-import" class="tab-panel hidden space-y-6">
+        <!-- Drag & Drop Zone -->
+        <div id="dropZone" class="border-2 border-dashed border-studio-border hover:border-spotify/60 bg-studio-surface rounded-2xl p-8 text-center transition cursor-pointer">
+          <input id="fileInput" type="file" multiple accept=".csv,.json,.m3u,.m3u8,.txt,.zip" class="hidden" />
+          <div class="w-12 h-12 rounded-2xl bg-spotify/15 text-spotify mx-auto flex items-center justify-center mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-white">Drop playlist files or ZIP archives here</h3>
+          <p class="text-xs text-slate-400 mt-1">
+            Supports multiple <code class="font-mono text-slate-300">.csv</code>, <code class="font-mono text-slate-300">.json</code>, <code class="font-mono text-slate-300">.m3u</code>, <code class="font-mono text-slate-300">.m3u8</code>, <code class="font-mono text-slate-300">.txt</code>, or <code class="font-mono text-slate-300">.zip</code> files at once.
+          </p>
+          <button type="button" onclick="document.getElementById('fileInput').click()" class="mt-4 px-4 py-2 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-white transition cursor-pointer">
+            Browse Files
+          </button>
+        </div>
+
+        <!-- Staged Import Controls -->
+        <div id="importQueueHeader" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-studio-surface border border-studio-border rounded-2xl p-4">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Staged Playlists (<span id="stagedCount">0</span>)</h3>
+            <p class="text-xs text-slate-400">Edit names, descriptions, visibility, or target playlists before uploading to Spotify.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="clearImportQueue()" class="px-3.5 py-2 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-300 transition cursor-pointer">
+              Clear All
+            </button>
+            <button id="runImportBtn" onclick="runBulkImport()" class="px-5 py-2.5 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-sm transition cursor-pointer">
+              Import All to Spotify
+            </button>
+          </div>
+        </div>
+
+        <!-- Import Progress & Log -->
+        <div id="importProgressPanel" class="hidden bg-studio-surface border border-studio-border rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-semibold text-white">Import Progress</h4>
+            <div class="flex items-center gap-3 text-xs font-mono">
+              <span class="text-spotify">Matched: <strong id="importMatchedCount">0</strong></span>
+              <span class="text-amber-400">Unmatched: <strong id="importUnmatchedCount">0</strong></span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-studio-bg rounded-full overflow-hidden">
+            <div id="importProgressBar" class="h-full bg-spotify transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <div id="importLog" class="max-h-48 overflow-y-auto bg-studio-bg border border-studio-border rounded-xl p-3 font-mono text-xs text-slate-300 space-y-1"></div>
+          <div id="unmatchedDownloadBox" class="hidden flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <span class="text-xs text-amber-200">Some tracks could not be matched on Spotify.</span>
+            <button onclick="downloadUnmatchedCsv()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition cursor-pointer">
+              Download Unmatched Tracks CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Staged Playlist Cards -->
+        <div id="stagedPlaylistsContainer" class="space-y-4"></div>
+      </div>
+
+      <!-- ==================== TAB 3: QUICK METADATA EDITOR ==================== -->
+      <div id="tab-editor" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-studio-surface border border-studio-border rounded-2xl p-4">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Bulk Metadata Editor</h3>
+            <p class="text-xs text-slate-400">Edit the Name, Description, and Public/Private status of your owned playlists inline, then save all changes in one click.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="revertBulkBtn" onclick="revertBulkEdits()" disabled class="px-3.5 py-2 rounded-xl bg-studio-elevated border border-studio-border text-xs font-medium text-slate-300 disabled:opacity-40 hover:bg-slate-700 transition cursor-pointer">
+              Revert All
+            </button>
+            <button id="saveBulkBtn" onclick="saveBulkEdits()" disabled class="px-4 py-2 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-xs sm:text-sm disabled:opacity-40 transition cursor-pointer">
+              Save All Changes (0)
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Save Progress -->
+        <div id="bulkSaveProgress" class="hidden bg-studio-surface border border-studio-border rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between text-xs font-mono">
+            <span id="bulkSaveText" class="text-slate-300">Saving changes...</span>
+            <span id="bulkSavePct" class="text-spotify">0%</span>
+          </div>
+          <div class="w-full h-2 bg-studio-bg rounded-full overflow-hidden">
+            <div id="bulkSaveBar" class="h-full bg-spotify transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Editable Rows Container -->
+        <div id="bulkEditorList" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== EDIT SINGLE PLAYLIST MODAL ==================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-surface border border-studio-border rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Edit Playlist Details</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="editPlaylistId" />
+      <div class="space-y-3">
+        <div>
+          <label for="editPlaylistName" class="block text-xs font-medium text-slate-300 mb-1">Playlist Name</label>
+          <input id="editPlaylistName" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-spotify" />
+        </div>
+        <div>
+          <label for="editPlaylistDesc" class="block text-xs font-medium text-slate-300 mb-1">Description</label>
+          <textarea id="editPlaylistDesc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-spotify"></textarea>
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+          <input id="editPlaylistPublic" type="checkbox" class="w-4 h-4 rounded accent-spotify" />
+          <span class="text-sm text-slate-200">Public Playlist</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-200 cursor-pointer">Cancel</button>
+        <button id="saveSingleEditBtn" onclick="saveSingleEdit()" class="px-4 py-2 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-xs cursor-pointer">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP GUIDE MODAL ==================== -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-studio-surface border border-studio-border rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Spotify Setup Guide (Free, Any Device)</h3>
+        <button onclick="closeSetupModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <div class="text-sm text-slate-300 space-y-3 leading-relaxed">
+        <p>CrateSync uses <strong>Spotify OAuth 2.0 with PKCE</strong>, meaning your credentials stay strictly in your browser with zero backend servers.</p>
+        <ol class="list-decimal list-inside space-y-2">
+          <li>Visit <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer" class="text-spotify hover:underline">developer.spotify.com/dashboard</a> and click <strong>Create app</strong>.</li>
+          <li>Add your Redirect URI (<code id="modalRedirectUri" class="font-mono text-xs bg-studio-bg px-1.5 py-0.5 rounded text-slate-200"></code>) under <strong>Redirect URIs</strong> and enable <strong>Web API</strong>.</li>
+          <li>Copy the <strong>Client ID</strong> from your app settings into CrateSync and click <strong>Connect with Spotify</strong>.</li>
+          <li>To use on your phone and desktop seamlessly, host this single <code class="font-mono text-xs">cratesync.html</code> file (renamed to <code class="font-mono text-xs">index.html</code>) on <strong>GitHub Pages</strong> or <strong>Netlify</strong> for free.</li>
+        </ol>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeSetupModal()" class="px-4 py-2 rounded-xl bg-spotify hover:bg-spotify-hover text-slate-950 font-semibold text-xs cursor-pointer">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /* ============================================================================
+       1. STATE & CONSTANTS
+       ============================================================================ */
+    const SPOTIFY_SCOPES = [
+      'playlist-read-private',
+      'playlist-read-collaborative',
+      'playlist-modify-public',
+      'playlist-modify-private',
+      'user-library-read'
+    ].join(' ');
+
+    const state = {
+      demoMode: false,
+      user: null, // { id, display_name }
+      playlists: [], // Array of playlist objects (including optional Liked Songs)
+      selectedIds: new Set(),
+      stagedImports: [], // Array of { id, name, description, isPublic, mode, targetPlaylistId, tracks: [], expanded: false }
+      unmatchedTracks: [], // Array of { playlistName, name, artist, album, uri, isrc }
+      bulkDrafts: {}, // { [playlistId]: { name, description, isPublic } }
+      activeTab: 'library',
+      demoTracksByPlaylist: {}, // In-memory track store for Demo Mode
+    };
+
+    /* ============================================================================
+       2. UTILITIES (Escaping, Toast, Clipboard, Sleep, Filenames)
+       ============================================================================ */
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950/95 border-spotify/50 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-100',
+        info: 'bg-studio-elevated/95 border-studio-border text-slate-100',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Could not copy automatically. Please copy manually.', 'warning');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'playlist').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim().slice(0, 100) || 'playlist';
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* ============================================================================
+       3. RFC 4180 CSV PARSER & SERIALIZER
+       ============================================================================ */
+    function serializeCSV(headers, rows) {
+      const escapeField = (val) => {
+        const s = val === null || val === undefined ? '' : String(val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      };
+      const lines = [headers.map(escapeField).join(',')];
+      for (const row of rows) {
+        lines.push(row.map(escapeField).join(','));
+      }
+      // Include UTF-8 BOM for seamless Excel compatibility
+      return '\uFEFF' + lines.join('\r\n');
+    }
+
+    function parseCSV(text) {
+      // Strip UTF-8 BOM if present
+      const clean = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (clean[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r') {
+            if (clean[i + 1] === '\n') i++;
+            row.push(field);
+            if (row.some(cell => cell.trim() !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else if (ch === '\n') {
+            row.push(field);
+            if (row.some(cell => cell.trim() !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        if (row.some(cell => cell.trim() !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    /* ============================================================================
+       4. SPOTIFY OAUTH 2.0 WITH PKCE & API WRAPPER
+       ============================================================================ */
+    function generateRandomString(length) {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+      const values = new Uint8Array(length);
+      crypto.getRandomValues(values);
+      return Array.from(values, v => chars[v % chars.length]).join('');
+    }
+
+    async function sha256Base64Url(plain) {
+      const data = new TextEncoder().encode(plain);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      const bytes = new Uint8Array(hash);
+      let binary = '';
+      bytes.forEach(b => binary += String.fromCharCode(b));
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    async function startSpotifyAuth() {
+      const clientId = document.getElementById('clientIdInput').value.trim();
+      const redirectUri = document.getElementById('redirectUriInput').value.trim();
+      if (!clientId) {
+        showToast('Please enter your Spotify Client ID first.', 'warning');
+        return;
+      }
+      if (!redirectUri || redirectUri.startsWith('file://')) {
+        showToast('Please use a valid http://127.0.0.1 or https:// Redirect URI.', 'error');
+        return;
+      }
+      localStorage.setItem('cratesync_client_id', clientId);
+      localStorage.setItem('cratesync_redirect_uri', redirectUri);
+
+      const codeVerifier = generateRandomString(64);
+      const codeChallenge = await sha256Base64Url(codeVerifier);
+      const oauthState = generateRandomString(16);
+
+      sessionStorage.setItem('cratesync_code_verifier', codeVerifier);
+      sessionStorage.setItem('cratesync_oauth_state', oauthState);
+
+      const params = new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        scope: SPOTIFY_SCOPES,
+        code_challenge_method: 'S256',
+        code_challenge: codeChallenge,
+        redirect_uri: redirectUri,
+        state: oauthState,
+      });
+
+      window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+    }
+
+    async function handleOAuthCallback() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get('code');
+      const returnedState = urlParams.get('state');
+      const error = urlParams.get('error');
+
+      if (error) {
+        showToast(`Spotify authorization error: ${error}`, 'error');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return false;
+      }
+
+      if (!code) return false;
+
+      const expectedState = sessionStorage.getItem('cratesync_oauth_state');
+      const codeVerifier = sessionStorage.getItem('cratesync_code_verifier');
+      const clientId = localStorage.getItem('cratesync_client_id');
+      const redirectUri = localStorage.getItem('cratesync_redirect_uri') || (window.location.origin + window.location.pathname);
+
+      if (expectedState && returnedState !== expectedState) {
+        showToast('OAuth state mismatch. Please try connecting again.', 'error');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return false;
+      }
+
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: redirectUri,
+            code_verifier: codeVerifier,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error_description || data.error || 'Token exchange failed');
+
+        saveTokens(data);
+        sessionStorage.removeItem('cratesync_code_verifier');
+        sessionStorage.removeItem('cratesync_oauth_state');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showToast('Connected to Spotify!', 'success');
+        return true;
+      } catch (err) {
+        showToast(`Auth failed: ${err.message}`, 'error');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return false;
+      }
+    }
+
+    function saveTokens(data) {
+      localStorage.setItem('cratesync_access_token', data.access_token);
+      if (data.refresh_token) {
+        localStorage.setItem('cratesync_refresh_token', data.refresh_token);
+      }
+      const expiresAt = Date.now() + (data.expires_in || 3600) * 1000 - 60000;
+      localStorage.setItem('cratesync_expires_at', String(expiresAt));
+    }
+
+    async function refreshAccessToken() {
+      const refreshToken = localStorage.getItem('cratesync_refresh_token');
+      const clientId = localStorage.getItem('cratesync_client_id');
+      if (!refreshToken || !clientId) return false;
+
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: 'refresh_token',
+            refresh_token: refreshToken,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return false;
+        saveTokens(data);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function spotifyFetch(url, options = {}, attempt = 0) {
+      let token = localStorage.getItem('cratesync_access_token');
+      const expiresAt = Number(localStorage.getItem('cratesync_expires_at') || 0);
+
+      if (!token || Date.now() >= expiresAt) {
+        const refreshed = await refreshAccessToken();
+        if (!refreshed) {
+          disconnectSpotify();
+          throw new Error('Session expired. Please reconnect to Spotify.');
+        }
+        token = localStorage.getItem('cratesync_access_token');
+      }
+
+      const headers = Object.assign(
+        { Authorization: `Bearer ${token}` },
+        options.headers || {}
+      );
+      if (options.body && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+
+      const res = await fetch(url, { ...options, headers });
+
+      // Handle Rate Limit (HTTP 429)
+      if (res.status === 429 && attempt < 5) {
+        const retryAfter = Number(res.headers.get('Retry-After')) || Math.pow(2, attempt + 1);
+        showToast(`Spotify rate limit reached. Waiting ${retryAfter}s...`, 'warning');
+        await sleep(retryAfter * 1000);
+        return spotifyFetch(url, options, attempt + 1);
+      }
+
+      // Handle Unauthorized (HTTP 401) -> refresh once and retry
+      if (res.status === 401 && attempt === 0) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          return spotifyFetch(url, options, 1);
+        }
+        disconnectSpotify();
+        throw new Error('Authentication expired. Please reconnect.');
+      }
+
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          msg = errJson.error?.message || msg;
+        } catch {}
+        throw new Error(msg);
+      }
+
+      if (res.status === 204) return null;
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function disconnectSpotify() {
+      localStorage.removeItem('cratesync_access_token');
+      localStorage.removeItem('cratesync_refresh_token');
+      localStorage.removeItem('cratesync_expires_at');
+      state.demoMode = false;
+      state.user = null;
+      state.playlists = [];
+      state.selectedIds.clear();
+      state.bulkDrafts = {};
+      updateUIAuthState();
+      showToast('Disconnected.', 'info');
+    }
+
+    /* ============================================================================
+       5. DEMO MODE DATA & ENGINE
+       ============================================================================ */
+    function buildDemoData() {
+      state.user = { id: 'demo_user', display_name: 'Studio Demo' };
+      const samplePlaylists = [
+        {
+          id: 'demo_pl_1',
+          name: 'Late Night Synthwave',
+          description: 'Neon-drenched driving beats for midnight coding sessions.',
+          public: true,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 4 },
+        },
+        {
+          id: 'demo_pl_2',
+          name: 'Morning Acoustic Coffee',
+          description: 'Warm indie folk & stripped-back acoustic favorites.',
+          public: true,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 3 },
+        },
+        {
+          id: 'demo_pl_3',
+          name: 'Deep Focus Instrumentals',
+          description: 'Zero-lyrics ambient electronics and modern classical.',
+          public: false,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 3 },
+        },
+        {
+          id: 'demo_pl_4',
+          name: '90s Hip-Hop Classics',
+          description: 'Golden era boom-bap essentials.',
+          public: true,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 3 },
+        },
+        {
+          id: 'demo_pl_5',
+          name: 'Seoul City Pop & Funk',
+          description: 'Groovy basslines and vintage city pop gems.',
+          public: false,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 3 },
+        },
+        {
+          id: 'demo_pl_6',
+          name: 'Workout High-BPM',
+          description: '140+ BPM energy for running and heavy lifts.',
+          public: true,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: 3 },
+        },
+      ];
+
+      state.demoTracksByPlaylist = {
+        demo_pl_1: [
+          { uri: 'spotify:track:6habFhsOp2NvshLv26DqMb', name: 'Nightcall', artists: 'Kavinsky', album: 'OutRun', isrc: 'FRZ011000010', duration_ms: 258413, added_at: '2026-01-14T22:10:00Z' },
+          { uri: 'spotify:track:0VjIjW4GlUZAMYd2vXMi3b', name: 'Blinding Lights', artists: 'The Weeknd', album: 'After Hours', isrc: 'USUG11904206', duration_ms: 200040, added_at: '2026-01-15T01:22:00Z' },
+          { uri: 'spotify:track:2tpWsVSb9UEmDRxAl1zhX1', name: 'Resonance', artists: 'HOME', album: 'Odyssey', isrc: 'USHM81450201', duration_ms: 212800, added_at: '2026-02-02T19:45:00Z' },
+          { uri: 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', name: 'Sunset', artists: 'The Midnight', album: 'Endless Summer', isrc: 'TCACR1655211', duration_ms: 277000, added_at: '2026-02-11T23:05:00Z' },
+        ],
+        demo_pl_2: [
+          { uri: 'spotify:track:3U4isOIWM3VvDubwSI3y7a', name: 'Holocene', artists: 'Bon Iver', album: 'Bon Iver', isrc: 'US38Y1120203', duration_ms: 336613, added_at: '2026-01-05T08:15:00Z' },
+          { uri: 'spotify:track:1dGr1c8CrMLDpV6mPbImSI', name: 'Bloom', artists: 'The Paper Kites', album: 'Woodland', isrc: 'AUFF01000012', duration_ms: 210400, added_at: '2026-01-09T09:00:00Z' },
+          { uri: 'spotify:track:5ChkMS8OtdzJeqyybCc9R5', name: 'Pink Moon', artists: 'Nick Drake', album: 'Pink Moon', isrc: 'GBAAA7200001', duration_ms: 125000, added_at: '2026-02-01T07:45:00Z' },
+        ],
+        demo_pl_3: [
+          { uri: 'spotify:track:7azo4rpSUh8nXgtonC6Pkq', name: 'Avril 14th', artists: 'Aphex Twin', album: 'Drukqs', isrc: 'GBBPW0100009', duration_ms: 125520, added_at: '2026-01-20T14:00:00Z' },
+          { uri: 'spotify:track:2Fxmhks0bxGSBdJ92vM42m', name: 'Nuvole Bianche', artists: 'Ludovico Einaudi', album: 'Una Mattina', isrc: 'ITB000400112', duration_ms: 357706, added_at: '2026-01-21T15:30:00Z' },
+          { uri: 'spotify:track:1zB4vmk8tFRmM9TULNzbZB', name: 'Experience', artists: 'Ludovico Einaudi, Daniel Hope', album: 'In A Time Lapse', isrc: 'GBUM71207105', duration_ms: 315426, added_at: '2026-02-14T11:20:00Z' },
+        ],
+        demo_pl_4: [
+          { uri: 'spotify:track:0trHOzvfWQlWlcGGNB32fM', name: 'N.Y. State of Mind', artists: 'Nas', album: 'Illmatic', isrc: 'USSM19400202', duration_ms: 293973, added_at: '2026-01-12T18:00:00Z' },
+          { uri: 'spotify:track:1Je1IMUlBXcx1Fz0WE7oPT', name: 'C.R.E.A.M.', artists: 'Wu-Tang Clan', album: 'Enter The Wu-Tang', isrc: 'USRC19300105', duration_ms: 252186, added_at: '2026-01-18T18:10:00Z' },
+          { uri: 'spotify:track:5W3cjX2J3tjhG8zb6u0qHn', name: 'Electric Relaxation', artists: 'A Tribe Called Quest', album: 'Midnight Marauders', isrc: 'USJI19300014', duration_ms: 226400, added_at: '2026-02-05T16:40:00Z' },
+        ],
+        demo_pl_5: [
+          { uri: 'spotify:track:3n3Ppam7vgaVa1iaRUc9Lp', name: 'Plastic Love', artists: 'Mariya Takeuchi', album: 'Variety', isrc: 'JPWP08400102', duration_ms: 293000, added_at: '2026-02-03T20:00:00Z' },
+          { uri: 'spotify:track:4cOdK2wGLETKBW3PvgPWqT', name: 'Stay With Me', artists: 'Miki Matsubara', album: 'Pocket Park', isrc: 'JPPC07900011', duration_ms: 312000, added_at: '2026-02-04T20:15:00Z' },
+          { uri: 'spotify:track:2takcwOaAZWiXQijPHIx7B', name: 'Remember Summer Days', artists: 'Anri', album: 'Timely!!', isrc: 'JPFL08300024', duration_ms: 295000, added_at: '2026-02-09T21:00:00Z' },
+        ],
+        demo_pl_6: [
+          { uri: 'spotify:track:7ouMYWpwJ422jRcDASZB7P', name: 'Knights of Cydonia', artists: 'Muse', album: 'Black Holes and Revelations', isrc: 'GBAHT0600011', duration_ms: 366213, added_at: '2026-01-25T06:30:00Z' },
+          { uri: 'spotify:track:0eGsygTp906u18L0Oimnem', name: 'Mr. Brightside', artists: 'The Killers', album: 'Hot Fuss', isrc: 'USIR20400274', duration_ms: 222973, added_at: '2026-01-28T06:45:00Z' },
+          { uri: 'spotify:track:3AJwUDP919kvQ9QcozQPxg', name: 'Bangarang', artists: 'Skrillex, Sirah', album: 'Bangarang EP', isrc: 'USAT21103596', duration_ms: 215253, added_at: '2026-02-12T07:00:00Z' },
+        ],
+        liked_songs: [
+          { uri: 'spotify:track:6habFhsOp2NvshLv26DqMb', name: 'Nightcall', artists: 'Kavinsky', album: 'OutRun', isrc: 'FRZ011000010', duration_ms: 258413, added_at: '2026-02-14T10:00:00Z' },
+          { uri: 'spotify:track:3n3Ppam7vgaVa1iaRUc9Lp', name: 'Plastic Love', artists: 'Mariya Takeuchi', album: 'Variety', isrc: 'JPWP08400102', duration_ms: 293000, added_at: '2026-02-15T12:00:00Z' },
+        ],
+      };
+
+      state.playlists = [
+        {
+          id: 'liked_songs',
+          name: 'Liked Songs',
+          description: 'Your saved Spotify Liked Songs library.',
+          public: false,
+          isLikedSongs: true,
+          owner: { id: 'demo_user', display_name: 'Studio Demo' },
+          images: [],
+          tracks: { total: state.demoTracksByPlaylist.liked_songs.length },
+        },
+        ...samplePlaylists,
+      ];
+    }
+
+    function enterDemoMode() {
+      state.demoMode = true;
+      state.selectedIds.clear();
+      state.bulkDrafts = {};
+      buildDemoData();
+      updateUIAuthState();
+      renderLibrary();
+      renderBulkEditor();
+      showToast('Demo Mode enabled! All exports, imports, and edits work live.', 'success');
+    }
+
+    function toggleDemoMode() {
+      if (state.demoMode) {
+        state.demoMode = false;
+        state.user = null;
+        state.playlists = [];
+        state.selectedIds.clear();
+        updateUIAuthState();
+        showToast('Exited Demo Mode.', 'info');
+      } else {
+        enterDemoMode();
+      }
+    }
+
+    /* ============================================================================
+       6. LIBRARY LOADING & RENDERING (TAB 1)
+       ============================================================================ */
+    async function refreshLibrary() {
+      if (state.demoMode) {
+        renderLibrary();
+        renderBulkEditor();
+        showToast('Demo library refreshed.', 'info');
+        return;
+      }
+
+      try {
+        showToast('Loading your Spotify playlists...', 'info');
+        const profile = await spotifyFetch('https://api.spotify.com/v1/me');
+        state.user = profile;
+
+        const playlists = [];
+        // Fetch Liked Songs count
+        try {
+          const liked = await spotifyFetch('https://api.spotify.com/v1/me/tracks?limit=1');
+          playlists.push({
+            id: 'liked_songs',
+            name: 'Liked Songs',
+            description: 'Your saved Spotify Liked Songs library.',
+            public: false,
+            isLikedSongs: true,
+            owner: { id: profile.id, display_name: profile.display_name || profile.id },
+            images: [],
+            tracks: { total: liked.total || 0 },
+          });
+        } catch {}
+
+        // Paginate all user playlists
+        let nextUrl = 'https://api.spotify.com/v1/me/playlists?limit=50';
+        while (nextUrl) {
+          const page = await spotifyFetch(nextUrl);
+          if (page && Array.isArray(page.items)) {
+            playlists.push(...page.items.filter(Boolean));
+          }
+          nextUrl = page?.next || null;
+        }
+
+        state.playlists = playlists;
+        state.bulkDrafts = {};
+        updateUIAuthState();
+        renderLibrary();
+        renderBulkEditor();
+        showToast(`Loaded ${playlists.length} playlists.`, 'success');
+      } catch (err) {
+        showToast(`Failed to load library: ${err.message}`, 'error');
+      }
+    }
+
+    function getFilteredPlaylists() {
+      const q = (document.getElementById('librarySearch')?.value || '').trim().toLowerCase();
+      if (!q) return state.playlists;
+      return state.playlists.filter(p =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        (p.owner?.display_name || '').toLowerCase().includes(q)
+      );
+    }
+
+    function renderLibrary() {
+      const grid = document.getElementById('libraryGrid');
+      const filtered = getFilteredPlaylists();
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">No playlists match your filter.</div>`;
+      } else {
+        grid.innerHTML = filtered.map(pl => {
+          const isSelected = state.selectedIds.has(pl.id);
+          const isOwner = !pl.isLikedSongs && state.user && pl.owner?.id === state.user.id;
+          const imgUrl = pl.images?.[0]?.url || '';
+          const trackCount = pl.tracks?.total ?? 0;
+
+          return `
+            <div class="group relative flex flex-col justify-between bg-studio-surface border ${isSelected ? 'border-spotify ring-1 ring-spotify/40' : 'border-studio-border hover:border-slate-600'} rounded-2xl p-4 transition">
+              <div class="flex items-start gap-3.5">
+                <!-- Checkbox -->
+                <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleSelectPlaylist('${escapeHtml(pl.id)}')" class="mt-1 w-4 h-4 rounded accent-spotify cursor-pointer shrink-0" />
+
+                <!-- Cover -->
+                <div class="w-14 h-14 rounded-xl bg-studio-elevated border border-studio-border overflow-hidden shrink-0 flex items-center justify-center">
+                  ${imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+                    : pl.isLikedSongs
+                      ? `<svg class="w-6 h-6 text-spotify" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+                      : `<svg class="w-6 h-6 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>`
+                  }
+                </div>
+
+                <!-- Details -->
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-sm font-semibold text-white truncate" title="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</h4>
+                  <p class="text-xs text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(pl.description || 'No description')}</p>
+                </div>
+              </div>
+
+              <!-- Footer Meta & Actions -->
+              <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-studio-border/70">
+                <div class="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                  <span class="px-2 py-0.5 rounded-md bg-studio-bg border border-studio-border text-slate-300">${trackCount} tracks</span>
+                  <span class="px-2 py-0.5 rounded-md ${pl.public ? 'bg-spotify/10 text-spotify border border-spotify/20' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                    ${pl.public ? 'Public' : 'Private'}
+                  </span>
+                </div>
+                ${isOwner ? `
+                  <button onclick="openEditModal('${escapeHtml(pl.id)}')" class="px-2.5 py-1 rounded-lg bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs font-medium text-slate-200 transition cursor-pointer">
+                    Edit
+                  </button>
+                ` : `<span class="text-[11px] text-slate-500 truncate max-w-[100px]">${escapeHtml(pl.owner?.display_name || '')}</span>`}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateSelectionToolbar();
+    }
+
+    function toggleSelectPlaylist(id) {
+      if (state.selectedIds.has(id)) {
+        state.selectedIds.delete(id);
+      } else {
+        state.selectedIds.add(id);
+      }
+      renderLibrary();
+    }
+
+    function selectAllVisible() {
+      getFilteredPlaylists().forEach(p => state.selectedIds.add(p.id));
+      renderLibrary();
+    }
+
+    function deselectAll() {
+      state.selectedIds.clear();
+      renderLibrary();
+    }
+
+    function updateSelectionToolbar() {
+      const count = state.selectedIds.size;
+      document.getElementById('selectedCountBadge').textContent = `${count} selected`;
+      document.getElementById('exportBtnLabel').textContent = `Export Selected (${count})`;
+      const toolbar = document.getElementById('exportToolbar');
+      if (count > 0) {
+        toolbar.classList.remove('hidden');
+      } else {
+        toolbar.classList.add('hidden');
+      }
+    }
+
+    /* ============================================================================
+       7. SINGLE PLAYLIST EDIT MODAL
+       ============================================================================ */
+    function openEditModal(id) {
+      const pl = state.playlists.find(p => p.id === id);
+      if (!pl) return;
+      document.getElementById('editPlaylistId').value = pl.id;
+      document.getElementById('editPlaylistName').value = pl.name || '';
+      document.getElementById('editPlaylistDesc').value = pl.description || '';
+      document.getElementById('editPlaylistPublic').checked = Boolean(pl.public);
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    async function saveSingleEdit() {
+      const id = document.getElementById('editPlaylistId').value;
+      const name = document.getElementById('editPlaylistName').value.trim();
+      const description = document.getElementById('editPlaylistDesc').value.trim();
+      const isPublic = document.getElementById('editPlaylistPublic').checked;
+
+      if (!name) {
+        showToast('Playlist name cannot be empty.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('saveSingleEditBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        if (!state.demoMode) {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ name, description, public: isPublic }),
+          });
+        }
+        const pl = state.playlists.find(p => p.id === id);
+        if (pl) {
+          pl.name = name;
+          pl.description = description;
+          pl.public = isPublic;
+        }
+        delete state.bulkDrafts[id];
+        closeEditModal();
+        renderLibrary();
+        renderBulkEditor();
+        showToast(`Updated "${name}".`, 'success');
+      } catch (err) {
+        showToast(`Failed to update playlist: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Changes';
+      }
+    }
+
+    /* ============================================================================
+       8. BATCH EXPORT ENGINE (ZIP/CSV, ZIP/JSON, SINGLE JSON, ZIP/M3U8)
+       ============================================================================ */
+    async function fetchPlaylistTracks(pl) {
+      if (state.demoMode) {
+        await sleep(120);
+        return state.demoTracksByPlaylist[pl.id] || [];
+      }
+
+      const tracks = [];
+      let nextUrl = pl.isLikedSongs
+        ? 'https://api.spotify.com/v1/me/tracks?limit=50'
+        : `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/tracks?limit=100`;
+
+      while (nextUrl) {
+        const page = await spotifyFetch(nextUrl);
+        if (page && Array.isArray(page.items)) {
+          for (const item of page.items) {
+            const t = item?.track;
+            if (!t) continue;
+            tracks.push({
+              uri: t.uri || '',
+              name: t.name || '',
+              artists: Array.isArray(t.artists) ? t.artists.map(a => a.name).join(', ') : '',
+              album: t.album?.name || '',
+              isrc: t.external_ids?.isrc || '',
+              duration_ms: t.duration_ms || 0,
+              added_at: item.added_at || '',
+            });
+          }
+        }
+        nextUrl = page?.next || null;
+      }
+      return tracks;
+    }
+
+    function tracksToCSV(tracks) {
+      const headers = ['Track URI', 'Track Name', 'Artist Name(s)', 'Album Name', 'ISRC', 'Duration (ms)', 'Added At'];
+      const rows = tracks.map(t => [
+        t.uri || '',
+        t.name || '',
+        t.artists || '',
+        t.album || '',
+        t.isrc || '',
+        t.duration_ms || 0,
+        t.added_at || '',
+      ]);
+      return serializeCSV(headers, rows);
+    }
+
+    function tracksToM3U8(pl, tracks) {
+      const lines = ['#EXTM3U', `#PLAYLIST:${pl.name || 'Playlist'}`];
+      for (const t of tracks) {
+        const secs = Math.round((t.duration_ms || 0) / 1000);
+        lines.push(`#EXTINF:${secs},${t.artists || 'Unknown Artist'} - ${t.name || 'Unknown Track'}`);
+        lines.push(t.uri || `${t.artists} - ${t.name}`);
+      }
+      return lines.join('\n');
+    }
+
+    async function exportSelectedPlaylists() {
+      const selected = state.playlists.filter(p => state.selectedIds.has(p.id));
+      if (selected.length === 0) return;
+
+      const format = document.getElementById('exportFormat').value;
+      const btn = document.getElementById('exportSelectedBtn');
+      const progBox = document.getElementById('exportProgressContainer');
+      const progText = document.getElementById('exportProgressText');
+      const progPct = document.getElementById('exportProgressPct');
+      const progBar = document.getElementById('exportProgressBar');
+
+      btn.disabled = true;
+      progBox.classList.remove('hidden');
+
+      try {
+        const exportedData = [];
+        for (let i = 0; i < selected.length; i++) {
+          const pl = selected[i];
+          const pct = Math.round(((i) / selected.length) * 100);
+          progText.textContent = `Fetching (${i + 1}/${selected.length}): ${pl.name}`;
+          progPct.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+
+          const tracks = await fetchPlaylistTracks(pl);
+          exportedData.push({
+            id: pl.id,
+            name: pl.name,
+            description: pl.description || '',
+            public: Boolean(pl.public),
+            owner: pl.owner?.display_name || '',
+            exported_at: new Date().toISOString(),
+            tracks,
+          });
+        }
+
+        progText.textContent = 'Packaging download...';
+        progPct.textContent = '100%';
+        progBar.style.width = '100%';
+
+        const dateStamp = new Date().toISOString().slice(0, 10);
+
+        if (format === 'single-json') {
+          const blob = new Blob([JSON.stringify({ app: 'CrateSync', exported_at: new Date().toISOString(), playlists: exportedData }, null, 2)], { type: 'application/json' });
+          triggerDownload(blob, `cratesync_bundle_${dateStamp}.json`);
+        } else {
+          const zip = new JSZip();
+          const usedNames = new Map();
+          const manifest = [];
+
+          for (const item of exportedData) {
+            let base = sanitizeFilename(item.name);
+            const count = usedNames.get(base) || 0;
+            usedNames.set(base, count + 1);
+            if (count > 0) base = `${base}_${count + 1}`;
+
+            if (format === 'zip-csv') {
+              const filename = `${base}.csv`;
+              zip.file(filename, tracksToCSV(item.tracks));
+              manifest.push({ filename, name: item.name, description: item.description, public: item.public });
+            } else if (format === 'zip-json') {
+              zip.file(`${base}.json`, JSON.stringify(item, null, 2));
+            } else if (format === 'zip-m3u8') {
+              zip.file(`${base}.m3u8`, tracksToM3U8(item, item.tracks));
+            }
+          }
+
+          if (format === 'zip-csv') {
+            zip.file('playlists_metadata.json', JSON.stringify(manifest, null, 2));
+          }
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(zipBlob, `cratesync_export_${dateStamp}.zip`);
+        }
+
+        showToast(`Exported ${selected.length} playlist(s) successfully!`, 'success');
+      } catch (err) {
+        showToast(`Export failed: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+        setTimeout(() => progBox.classList.add('hidden'), 1500);
+      }
+    }
+
+    /* ============================================================================
+       9. BULK IMPORT PARSER & STAGING (TAB 2)
+       ============================================================================ */
+    function initDropZone() {
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.add('border-spotify', 'bg-spotify/5');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.remove('border-spotify', 'bg-spotify/5');
+        });
+      });
+
+      dropZone.addEventListener('drop', e => {
+        if (e.dataTransfer?.files?.length) {
+          handleUploadedFiles(e.dataTransfer.files);
+        }
+      });
+
+      fileInput.addEventListener('change', e => {
+        if (e.target.files?.length) {
+          handleUploadedFiles(e.target.files);
+          fileInput.value = '';
+        }
+      });
+    }
+
+    async function handleUploadedFiles(fileList) {
+      let addedCount = 0;
+
+      for (const file of Array.from(fileList)) {
+        const lower = file.name.toLowerCase();
+        try {
+          if (lower.endsWith('.zip')) {
+            const zip = await JSZip.loadAsync(file);
+            let metadataMap = new Map();
+
+            // Check for playlists_metadata.json manifest
+            const manifestFile = zip.file('playlists_metadata.json');
+            if (manifestFile) {
+              try {
+                const manifest = JSON.parse(await manifestFile.async('string'));
+                if (Array.isArray(manifest)) {
+                  manifest.forEach(m => metadataMap.set(m.filename, m));
+                }
+              } catch {}
+            }
+
+            for (const [path, entry] of Object.entries(zip.files)) {
+              if (entry.dir || path.startsWith('__MACOSX') || path.endsWith('playlists_metadata.json')) continue;
+              const entryLower = path.toLowerCase();
+              if (entryLower.endsWith('.csv') || entryLower.endsWith('.json') || entryLower.endsWith('.m3u') || entryLower.endsWith('.m3u8') || entryLower.endsWith('.txt')) {
+                const content = await entry.async('string');
+                const baseFilename = path.split('/').pop();
+                const meta = metadataMap.get(baseFilename) || metadataMap.get(path);
+                addedCount += stageFileContent(baseFilename, content, meta);
+              }
+            }
+          } else {
+            const content = await file.text();
+            addedCount += stageFileContent(file.name, content, null);
+          }
+        } catch (err) {
+          showToast(`Error reading ${file.name}: ${err.message}`, 'error');
+        }
+      }
+
+      if (addedCount > 0) {
+        renderImportQueue();
+        showToast(`Staged ${addedCount} playlist(s) for import.`, 'success');
+      } else {
+        showToast('No valid tracks found in the uploaded file(s).', 'warning');
+      }
+    }
+
+    function cleanBaseName(filename) {
+      return filename.replace(/\.(csv|json|m3u8?|txt)$/i, '').replace(/[_]+/g, ' ').trim() || 'Imported Playlist';
+    }
+
+    function stageFileContent(filename, content, meta) {
+      const lower = filename.toLowerCase();
+
+      if (lower.endsWith('.json')) {
+        const parsed = JSON.parse(content);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed.playlists)
+            ? parsed.playlists
+            : [parsed];
+
+        let count = 0;
+        for (const item of list) {
+          if (!item || !Array.isArray(item.tracks)) continue;
+          const tracks = item.tracks.map(t => ({
+            uri: t.uri || t.track_uri || '',
+            name: t.name || t.track_name || t.title || '',
+            artists: Array.isArray(t.artists) ? t.artists.join(', ') : (t.artists || t.artist || ''),
+            album: t.album || '',
+            isrc: t.isrc || '',
+          })).filter(t => t.uri || t.name);
+
+          if (tracks.length > 0) {
+            state.stagedImports.push({
+              id: 'imp_' + Math.random().toString(36).slice(2, 9),
+              name: item.name || cleanBaseName(filename),
+              description: item.description || '',
+              isPublic: item.public !== undefined ? Boolean(item.public) : true,
+              mode: 'create',
+              targetPlaylistId: '',
+              tracks,
+              expanded: false,
+            });
+            count++;
+          }
+        }
+        return count;
+      }
+
+      if (lower.endsWith('.csv')) {
+        const rows = parseCSV(content);
+        if (rows.length < 2) return 0;
+        const headers = rows[0].map(h => h.trim().toLowerCase());
+        const findCol = (candidates) => headers.findIndex(h => candidates.includes(h));
+
+        const idxUri = findCol(['track uri', 'spotify uri', 'uri', 'track url', 'url', 'spotify url']);
+        const idxName = findCol(['track name', 'title', 'song', 'name', 'track']);
+        const idxArtist = findCol(['artist name(s)', 'artist', 'artists', 'artist name']);
+        const idxAlbum = findCol(['album name', 'album']);
+        const idxIsrc = findCol(['isrc', 'track isrc']);
+
+        const tracks = [];
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          const uri = idxUri >= 0 ? (r[idxUri] || '').trim() : '';
+          const name = idxName >= 0 ? (r[idxName] || '').trim() : '';
+          const artists = idxArtist >= 0 ? (r[idxArtist] || '').trim() : '';
+          const album = idxAlbum >= 0 ? (r[idxAlbum] || '').trim() : '';
+          const isrc = idxIsrc >= 0 ? (r[idxIsrc] || '').trim() : '';
+          if (uri || name) {
+            tracks.push({ uri, name, artists, album, isrc });
+          }
+        }
+
+        if (tracks.length === 0) return 0;
+        state.stagedImports.push({
+          id: 'imp_' + Math.random().toString(36).slice(2, 9),
+          name: meta?.name || cleanBaseName(filename),
+          description: meta?.description || '',
+          isPublic: meta?.public !== undefined ? Boolean(meta.public) : true,
+          mode: 'create',
+          targetPlaylistId: '',
+          tracks,
+          expanded: false,
+        });
+        return 1;
+      }
+
+      // M3U / M3U8 / TXT parser
+      const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const tracks = [];
+      let pendingInfo = null;
+      let playlistTitle = meta?.name || cleanBaseName(filename);
+
+      for (const line of lines) {
+        if (line.startsWith('#PLAYLIST:')) {
+          playlistTitle = line.slice(10).trim() || playlistTitle;
+        } else if (line.startsWith('#EXTINF:')) {
+          const commaIdx = line.indexOf(',');
+          const info = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : '';
+          const parts = info.split(' - ');
+          if (parts.length >= 2) {
+            pendingInfo = { artists: parts[0].trim(), name: parts.slice(1).join(' - ').trim() };
+          } else {
+            pendingInfo = { artists: '', name: info };
+          }
+        } else if (!line.startsWith('#')) {
+          const isSpotify = line.startsWith('spotify:track:') || line.includes('open.spotify.com/track/');
+          if (isSpotify) {
+            tracks.push({ uri: line, name: pendingInfo?.name || '', artists: pendingInfo?.artists || '', album: '', isrc: '' });
+          } else if (pendingInfo) {
+            tracks.push({ uri: '', name: pendingInfo.name, artists: pendingInfo.artists, album: '', isrc: '' });
+          } else {
+            const parts = line.split(' - ');
+            if (parts.length >= 2) {
+              tracks.push({ uri: '', artists: parts[0].trim(), name: parts.slice(1).join(' - ').trim(), album: '', isrc: '' });
+            } else {
+              tracks.push({ uri: '', artists: '', name: line, album: '', isrc: '' });
+            }
+          }
+          pendingInfo = null;
+        }
+      }
+
+      if (tracks.length === 0) return 0;
+      state.stagedImports.push({
+        id: 'imp_' + Math.random().toString(36).slice(2, 9),
+        name: playlistTitle,
+        description: meta?.description || '',
+        isPublic: meta?.public !== undefined ? Boolean(meta.public) : true,
+        mode: 'create',
+        targetPlaylistId: '',
+        tracks,
+        expanded: false,
+      });
+      return 1;
+    }
+
+    function renderImportQueue() {
+      const header = document.getElementById('importQueueHeader');
+      const container = document.getElementById('stagedPlaylistsContainer');
+      const countEl = document.getElementById('stagedCount');
+      const runBtn = document.getElementById('runImportBtn');
+
+      countEl.textContent = state.stagedImports.length;
+      runBtn.textContent = `Import All to Spotify (${state.stagedImports.length})`;
+
+      if (state.stagedImports.length === 0) {
+        header.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      header.classList.remove('hidden');
+      const ownedPlaylists = state.playlists.filter(p => !p.isLikedSongs && state.user && p.owner?.id === state.user.id);
+
+      container.innerHTML = state.stagedImports.map((item, idx) => `
+        <div class="bg-studio-surface border border-studio-border rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-spotify/15 text-spotify font-mono text-xs font-semibold">#${idx + 1}</span>
+              <span class="text-xs font-mono text-slate-400">${item.tracks.length} tracks</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleStagedPreview('${item.id}')" class="px-2.5 py-1 rounded-lg bg-studio-elevated hover:bg-slate-700 border border-studio-border text-xs text-slate-300 cursor-pointer">
+                ${item.expanded ? 'Hide Tracks' : 'Preview Tracks'}
+              </button>
+              <button onclick="removeStagedPlaylist('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-300 cursor-pointer">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Playlist Name</label>
+              <input type="text" value="${escapeHtml(item.name)}" oninput="updateStagedField('${item.id}', 'name', this.value)" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-spotify" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Description</label>
+              <input type="text" value="${escapeHtml(item.description)}" oninput="updateStagedField('${item.id}', 'description', this.value)" placeholder="Optional description..." class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-spotify" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-1">
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input type="checkbox" ${item.isPublic ? 'checked' : ''} onchange="updateStagedField('${item.id}', 'isPublic', this.checked)" class="w-4 h-4 rounded accent-spotify" />
+              Public
+            </label>
+
+            <div class="flex flex-wrap items-center gap-2 flex-1">
+              <select onchange="updateStagedField('${item.id}', 'mode', this.value); renderImportQueue();" class="px-3 py-1.5 rounded-xl bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-spotify">
+                <option value="create" ${item.mode === 'create' ? 'selected' : ''}>Create New Playlist</option>
+                <option value="append" ${item.mode === 'append' ? 'selected' : ''}>Append to Existing Playlist</option>
+                <option value="replace" ${item.mode === 'replace' ? 'selected' : ''}>Replace Existing Playlist</option>
+              </select>
+
+              ${item.mode !== 'create' ? `
+                <select onchange="updateStagedField('${item.id}', 'targetPlaylistId', this.value)" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-spotify">
+                  <option value="">-- Select target playlist --</option>
+                  ${ownedPlaylists.map(p => `<option value="${escapeHtml(p.id)}" ${item.targetPlaylistId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
+          </div>
+
+          ${item.expanded ? `
+            <div class="max-h-56 overflow-y-auto bg-studio-bg border border-studio-border rounded-xl divide-y divide-studio-border/60">
+              ${item.tracks.map((t, tIdx) => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <span class="text-white font-medium">${escapeHtml(t.name || t.uri)}</span>
+                    ${t.artists ? `<span class="text-slate-400"> — ${escapeHtml(t.artists)}</span>` : ''}
+                  </div>
+                  <button onclick="removeStagedTrack('${item.id}', ${tIdx})" class="text-slate-500 hover:text-rose-400 shrink-0 cursor-pointer" title="Remove track">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function updateStagedField(id, field, value) {
+      const item = state.stagedImports.find(i => i.id === id);
+      if (item) item[field] = value;
+    }
+
+    function toggleStagedPreview(id) {
+      const item = state.stagedImports.find(i => i.id === id);
+      if (item) {
+        item.expanded = !item.expanded;
+        renderImportQueue();
+      }
+    }
+
+    function removeStagedPlaylist(id) {
+      state.stagedImports = state.stagedImports.filter(i => i.id !== id);
+      renderImportQueue();
+    }
+
+    function removeStagedTrack(id, trackIndex) {
+      const item = state.stagedImports.find(i => i.id === id);
+      if (item) {
+        item.tracks.splice(trackIndex, 1);
+        renderImportQueue();
+      }
+    }
+
+    function clearImportQueue() {
+      state.stagedImports = [];
+      renderImportQueue();
+    }
+
+    /* ============================================================================
+       10. BULK IMPORT EXECUTION ENGINE
+       ============================================================================ */
+    function extractSpotifyTrackUri(raw) {
+      if (!raw) return null;
+      const trimmed = raw.trim();
+      if (trimmed.startsWith('spotify:local:')) return null;
+      if (/^spotify:track:[A-Za-z0-9]{22}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/open\.spotify\.com\/track\/([A-Za-z0-9]{22})/);
+      if (match) return `spotify:track:${match[1]}`;
+      return null;
+    }
+
+    async function resolveTrackUri(track) {
+      // 1. Direct valid Spotify URI or URL
+      const direct = extractSpotifyTrackUri(track.uri);
+      if (direct) return direct;
+
+      // Demo mode simulated matching
+      if (state.demoMode) {
+        await sleep(30);
+        if ((track.name || '').toLowerCase().includes('unmatched')) return null;
+        return 'spotify:track:6habFhsOp2NvshLv26DqMb';
+      }
+
+      // 2. Search by ISRC
+      if (track.isrc) {
+        try {
+          const res = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent('isrc:' + track.isrc)}`);
+          if (res?.tracks?.items?.[0]?.uri) return res.tracks.items[0].uri;
+        } catch {}
+      }
+
+      // 3. Exact track + artist search
+      const primaryArtist = (track.artists || '').split(',')[0].trim();
+      if (track.name) {
+        try {
+          const q = primaryArtist ? `track:"${track.name}" artist:"${primaryArtist}"` : `track:"${track.name}"`;
+          const res = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent(q)}`);
+          if (res?.tracks?.items?.[0]?.uri) return res.tracks.items[0].uri;
+        } catch {}
+
+        // 4. Broad fallback (strip parentheticals like "(Remastered)")
+        try {
+          const cleanName = track.name.replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ').trim();
+          const q = `${cleanName} ${primaryArtist}`.trim();
+          const res = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent(q)}`);
+          if (res?.tracks?.items?.[0]?.uri) return res.tracks.items[0].uri;
+        } catch {}
+      }
+
+      return null;
+    }
+
+    async function runBulkImport() {
+      if (state.stagedImports.length === 0) return;
+
+      for (const item of state.stagedImports) {
+        if (item.mode !== 'create' && !item.targetPlaylistId) {
+          showToast(`Please select a target playlist for "${item.name}".`, 'warning');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('runImportBtn');
+      const panel = document.getElementById('importProgressPanel');
+      const bar = document.getElementById('importProgressBar');
+      const log = document.getElementById('importLog');
+      const matchedEl = document.getElementById('importMatchedCount');
+      const unmatchedEl = document.getElementById('importUnmatchedCount');
+      const unmatchedBox = document.getElementById('unmatchedDownloadBox');
+
+      btn.disabled = true;
+      panel.classList.remove('hidden');
+      unmatchedBox.classList.add('hidden');
+      log.innerHTML = '';
+      state.unmatchedTracks = [];
+
+      let matchedTotal = 0;
+      let unmatchedTotal = 0;
+      const totalTracksAll = state.stagedImports.reduce((sum, i) => sum + i.tracks.length, 0) || 1;
+      let processedTracks = 0;
+
+      const appendLog = (msg, cls = 'text-slate-300') => {
+        const line = document.createElement('div');
+        line.className = cls;
+        line.textContent = msg;
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+      };
+
+      try {
+        for (const item of state.stagedImports) {
+          appendLog(`▶ Processing "${item.name}" (${item.tracks.length} tracks)...`, 'text-white font-semibold');
+          const resolvedUris = [];
+
+          for (const track of item.tracks) {
+            const uri = await resolveTrackUri(track);
+            if (uri) {
+              resolvedUris.push(uri);
+              matchedTotal++;
+            } else {
+              unmatchedTotal++;
+              state.unmatchedTracks.push({
+                playlistName: item.name,
+                name: track.name,
+                artists: track.artists,
+                album: track.album,
+                uri: track.uri,
+                isrc: track.isrc,
+              });
+              appendLog(`  ⚠ Unmatched: ${track.name || track.uri} ${track.artists ? '- ' + track.artists : ''}`, 'text-amber-400');
+            }
+            processedTracks++;
+            matchedEl.textContent = matchedTotal;
+            unmatchedEl.textContent = unmatchedTotal;
+            bar.style.width = `${Math.round((processedTracks / totalTracksAll) * 100)}%`;
+          }
+
+          // Create or update target playlist
+          let targetId = item.targetPlaylistId;
+
+          if (state.demoMode) {
+            if (item.mode === 'create') {
+              targetId = 'demo_pl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+              state.playlists.push({
+                id: targetId,
+                name: item.name,
+                description: item.description,
+                public: item.isPublic,
+                owner: state.user,
+                images: [],
+                tracks: { total: resolvedUris.length },
+              });
+              state.demoTracksByPlaylist[targetId] = item.tracks.slice(0, resolvedUris.length);
+            } else {
+              const existing = state.playlists.find(p => p.id === targetId);
+              if (existing) {
+                existing.name = item.name;
+                existing.description = item.description;
+                existing.public = item.isPublic;
+                if (item.mode === 'replace') {
+                  state.demoTracksByPlaylist[targetId] = item.tracks.slice(0, resolvedUris.length);
+                } else {
+                  state.demoTracksByPlaylist[targetId] = [...(state.demoTracksByPlaylist[targetId] || []), ...item.tracks.slice(0, resolvedUris.length)];
+                }
+                existing.tracks.total = state.demoTracksByPlaylist[targetId].length;
+              }
+            }
+            appendLog(`  ✓ Saved "${item.name}" (${resolvedUris.length} tracks) [Demo Mode]`, 'text-spotify');
+          } else {
+            if (item.mode === 'create') {
+              const created = await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.user.id)}/playlists`, {
+                method: 'POST',
+                body: JSON.stringify({ name: item.name, description: item.description, public: item.isPublic }),
+              });
+              targetId = created.id;
+            } else {
+              await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(targetId)}`, {
+                method: 'PUT',
+                body: JSON.stringify({ name: item.name, description: item.description, public: item.isPublic }),
+              });
+            }
+
+            // Upload tracks in batches of 100
+            for (let i = 0; i < resolvedUris.length; i += 100) {
+              const chunk = resolvedUris.slice(i, i + 100);
+              const method = (item.mode === 'replace' && i === 0) ? 'PUT' : 'POST';
+              await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(targetId)}/tracks`, {
+                method,
+                body: JSON.stringify({ uris: chunk }),
+              });
+            }
+            appendLog(`  ✓ Uploaded ${resolvedUris.length} tracks to "${item.name}"`, 'text-spotify');
+          }
+        }
+
+        if (state.unmatchedTracks.length > 0) {
+          unmatchedBox.classList.remove('hidden');
+        }
+        showToast('Bulk import finished!', 'success');
+        await refreshLibrary();
+      } catch (err) {
+        appendLog(`✖ Error: ${err.message}`, 'text-rose-400');
+        showToast(`Import error: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function downloadUnmatchedCsv() {
+      const headers = ['Playlist', 'Track Name', 'Artist Name(s)', 'Album Name', 'Original URI', 'ISRC'];
+      const rows = state.unmatchedTracks.map(t => [t.playlistName, t.name, t.artists, t.album, t.uri, t.isrc]);
+      const csv = serializeCSV(headers, rows);
+      triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'cratesync_unmatched_tracks.csv');
+    }
+
+    /* ============================================================================
+       11. BULK METADATA EDITOR (TAB 3)
+       ============================================================================ */
+    function renderBulkEditor() {
+      const container = document.getElementById('bulkEditorList');
+      const owned = state.playlists.filter(p => !p.isLikedSongs && state.user && p.owner?.id === state.user.id);
+
+      if (owned.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm bg-studio-surface border border-studio-border rounded-2xl">No owned playlists found to edit.</div>`;
+        updateBulkEditorButtons();
+        return;
+      }
+
+      container.innerHTML = owned.map(pl => {
+        const draft = state.bulkDrafts[pl.id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
+        const isModified = Boolean(state.bulkDrafts[pl.id]);
+
+        return `
+          <div class="bg-studio-surface border ${isModified ? 'border-amber-500/60 bg-amber-500/[0.03]' : 'border-studio-border'} rounded-2xl p-4 transition">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+              <div class="lg:col-span-4">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] font-medium text-slate-400">Name</label>
+                  ${isModified ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Modified</span>` : ''}
+                </div>
+                <input type="text" value="${escapeHtml(draft.name)}" oninput="updateBulkDraft('${escapeHtml(pl.id)}', 'name', this.value)" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white focus:outline-none focus:border-spotify" />
+              </div>
+
+              <div class="lg:col-span-6">
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Description</label>
+                <input type="text" value="${escapeHtml(draft.description)}" oninput="updateBulkDraft('${escapeHtml(pl.id)}', 'description', this.value)" placeholder="Add a description..." class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-spotify" />
+              </div>
+
+              <div class="lg:col-span-2 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-5">
+                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                  <input type="checkbox" ${draft.isPublic ? 'checked' : ''} onchange="updateBulkDraft('${escapeHtml(pl.id)}', 'isPublic', this.checked)" class="w-4 h-4 rounded accent-spotify" />
+                  Public
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateBulkEditorButtons();
+    }
+
+    function updateBulkDraft(id, field, value) {
+      const pl = state.playlists.find(p => p.id === id);
+      if (!pl) return;
+
+      const current = state.bulkDrafts[id] || { name: pl.name || '', description: pl.description || '', isPublic: Boolean(pl.public) };
+      current[field] = value;
+
+      const changed =
+        current.name !== (pl.name || '') ||
+        current.description !== (pl.description || '') ||
+        current.isPublic !== Boolean(pl.public);
+
+      if (changed) {
+        state.bulkDrafts[id] = current;
+      } else {
+        delete state.bulkDrafts[id];
+      }
+      updateBulkEditorButtons();
+    }
+
+    function updateBulkEditorButtons() {
+      const count = Object.keys(state.bulkDrafts).length;
+      const saveBtn = document.getElementById('saveBulkBtn');
+      const revertBtn = document.getElementById('revertBulkBtn');
+      saveBtn.textContent = `Save All Changes (${count})`;
+      saveBtn.disabled = count === 0;
+      revertBtn.disabled = count === 0;
+    }
+
+    function revertBulkEdits() {
+      state.bulkDrafts = {};
+      renderBulkEditor();
+      showToast('Reverted all unsaved edits.', 'info');
+    }
+
+    async function saveBulkEdits() {
+      const entries = Object.entries(state.bulkDrafts);
+      if (entries.length === 0) return;
+
+      const saveBtn = document.getElementById('saveBulkBtn');
+      const progBox = document.getElementById('bulkSaveProgress');
+      const progText = document.getElementById('bulkSaveText');
+      const progPct = document.getElementById('bulkSavePct');
+      const progBar = document.getElementById('bulkSaveBar');
+
+      saveBtn.disabled = true;
+      progBox.classList.remove('hidden');
+
+      let saved = 0;
+      try {
+        for (let i = 0; i < entries.length; i++) {
+          const [id, draft] = entries[i];
+          const pct = Math.round(((i + 1) / entries.length) * 100);
+          progText.textContent = `Saving (${i + 1}/${entries.length}): ${draft.name}`;
+          progPct.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+
+          if (!state.demoMode) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                name: draft.name.trim() || 'Untitled Playlist',
+                description: draft.description.trim(),
+                public: draft.isPublic,
+              }),
+            });
+          } else {
+            await sleep(80);
+          }
+
+          const pl = state.playlists.find(p => p.id === id);
+          if (pl) {
+            pl.name = draft.name.trim() || 'Untitled Playlist';
+            pl.description = draft.description.trim();
+            pl.public = draft.isPublic;
+          }
+          delete state.bulkDrafts[id];
+          saved++;
+        }
+
+        renderLibrary();
+        renderBulkEditor();
+        showToast(`Saved ${saved} playlist(s) successfully!`, 'success');
+      } catch (err) {
+        showToast(`Bulk save stopped after ${saved} playlist(s): ${err.message}`, 'error');
+        renderBulkEditor();
+      } finally {
+        setTimeout(() => progBox.classList.add('hidden'), 1200);
+      }
+    }
+
+    /* ============================================================================
+       12. UI NAVIGATION, MODALS & INITIALIZATION
+       ============================================================================ */
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer text-slate-400 hover:text-white hover:bg-studio-elevated';
+      });
+      const activeBtn = document.getElementById(`tabBtn-${tab}`);
+      activeBtn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-spotify text-slate-950 shadow-md shadow-spotify/20';
+    }
+
+    function updateUIAuthState() {
+      const isConnected = Boolean(localStorage.getItem('cratesync_access_token')) && !state.demoMode;
+      const isActive = isConnected || state.demoMode;
+
+      document.getElementById('authView').classList.toggle('hidden', isActive);
+      document.getElementById('appView').classList.toggle('hidden', !isActive);
+      document.getElementById('disconnectBtn').classList.toggle('hidden', !isConnected);
+
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const demoBtn = document.getElementById('headerDemoBtn');
+
+      if (state.demoMode) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Demo Mode';
+        demoBtn.textContent = 'Exit Demo';
+      } else if (isConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-spotify';
+        text.textContent = state.user?.display_name || 'Connected';
+        demoBtn.textContent = 'Demo Mode';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        text.textContent = 'Disconnected';
+        demoBtn.textContent = 'Demo Mode';
+      }
+    }
+
+    function copyRedirectUri() {
+      copyTextToClipboard(document.getElementById('redirectUriInput').value.trim());
+    }
+
+    function openSetupModal() {
+      document.getElementById('modalRedirectUri').textContent = document.getElementById('redirectUriInput').value.trim();
+      document.getElementById('setupModal').classList.remove('hidden');
+    }
+
+    function closeSetupModal() {
+      document.getElementById('setupModal').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Populate saved Client ID & auto-detected Redirect URI
+      const savedClientId = localStorage.getItem('cratesync_client_id') || '';
+      const defaultRedirect = window.location.origin + window.location.pathname;
+      const savedRedirect = localStorage.getItem('cratesync_redirect_uri') || defaultRedirect;
+
+      document.getElementById('clientIdInput').value = savedClientId;
+      document.getElementById('redirectUriInput').value = savedRedirect;
+
+      if (window.location.protocol === 'file:') {
+        document.getElementById('fileProtocolWarning').classList.remove('hidden');
+      }
+
+      initDropZone();
+      switchTab('library');
+
+      // Handle Spotify OAuth callback if returning from login
+      const justAuthed = await handleOAuthCallback();
+      const hasToken = Boolean(localStorage.getItem('cratesync_access_token'));
+
+      if (justAuthed || hasToken) {
+        updateUIAuthState();
+        await refreshLibrary();
+      } else {
+        updateUIAuthState();
+      }
+    });
+  </script>
+</body>
+</html>
