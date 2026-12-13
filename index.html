@@ -1253,7 +1253,7 @@
               <div id="clipPaneCreate" style="display:none;flex-direction:column;gap:12px;">
                 <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Destination Source</label>
                 <select id="createDestSource" class="select">
-                  <option value="local">Local Files Vault</option>
+                  <option value="local">Local Storage</option>
                   <option value="spotify">Spotify</option>
                   <option value="ytmusic">YouTube Music</option>
                   <option value="youtube">YouTube</option>
@@ -1307,7 +1307,7 @@
                   <option value="ytmusic">YouTube Music</option>
                   <option value="youtube">YouTube</option>
                   <option value="apple">Apple Music</option>
-                  <option value="local">Local Files Vault</option>
+                  <option value="local">Local Files Storage</option>
                 </select>
                 <button class="btn btn-xs" onclick="setAllStagedPublic(true)">All Public</button>
                 <button class="btn btn-xs" onclick="setAllStagedPublic(false)">All Private</button>
@@ -1355,7 +1355,7 @@
                 <option value="ytmusic">YouTube Music</option>
                 <option value="youtube">YouTube</option>
                 <option value="apple">Apple Music</option>
-                <option value="local">Local Vault</option>
+                <option value="local">Local Storage</option>
               </select>
             </div>
           </div>
@@ -1566,7 +1566,7 @@
       SIDEBAR_W: 'cs_sidebar_w_v2',
       PINS: 'cs_pins_v2',
       CLIPBOARD: 'cs_clipboard_v2',
-      LOCAL_VAULT: 'cs_local_vault_v2',
+      LOCAL_Storage: 'cs_local_Storage_v2',
       YT_CAT: 'cs_yt_cat_v2',
       CFG: 'cs_cfg_v2',
       SP_TOKEN: 'cs_sp_token_v2',
@@ -1791,7 +1791,7 @@
     }
 
     /* ==========================================================================
-       4. MULTI-SOURCE DEMO LIBRARY & LOCAL VAULT
+       4. MULTI-SOURCE DEMO LIBRARY & LOCAL Storage
        ========================================================================== */
     function loadDemoLibrary() {
       const demoItems = [
@@ -1861,7 +1861,7 @@
         {
           uid: 'demo:local:americana', id: 'loc_americana', source: 'local', type: 'playlist', isDemo: true, isOwned: true, isPublic: false,
           name: 'Midnight Honky Tonk & Soul', description: 'Offline Local Storage',
-          owner: 'Local Vault', coverUrl: '',
+          owner: 'Local Storage', coverUrl: '',
           tracks: [
             { title: 'Walkin\' After Midnight', artist: 'Patsy Cline', album: 'Patsy Cline', durationMs: 155000, isrc: 'USMC15700001', source: 'local' },
             { title: 'Lowdown', artist: 'Boz Scaggs', album: 'Silk Degrees', durationMs: 318000, isrc: 'USSM17600001', source: 'local' },
@@ -1904,14 +1904,14 @@
       showToast('Exited Demo Mode', 'info');
     }
 
-    function loadLocalVault() {
+    function loadLocalStorage() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE.LOCAL_VAULT) || '[]');
+        const saved = JSON.parse(localStorage.getItem(STORAGE.LOCAL_Storage) || '[]');
         for (const entry of saved) {
           const tracks = entry.tracks || [];
           const item = {
             uid: entry.uid, id: entry.id, source: 'local', type: 'playlist',
-            name: entry.name, description: entry.description || '', owner: 'Local Vault',
+            name: entry.name, description: entry.description || '', owner: 'Local Storage',
             isOwned: true, isPublic: false, trackCount: tracks.length,
             durationMs: calcTracksDurationMs(tracks), coverUrl: ''
           };
@@ -1922,13 +1922,13 @@
       } catch {}
     }
 
-    function saveLocalVault() {
+    function saveLocalStorage() {
       try {
         const locals = state.items.filter(i => i.source === 'local' && !i.isDemo).map(i => ({
           uid: i.uid, id: i.id, name: i.name, description: i.description,
           tracks: state.tracksCache[i.uid] || []
         }));
-        localStorage.setItem(STORAGE.LOCAL_VAULT, JSON.stringify(locals));
+        localStorage.setItem(STORAGE.LOCAL_Storage, JSON.stringify(locals));
       } catch {}
     }
 
@@ -2807,7 +2807,7 @@
         state.tracksCache[item.uid] = [...state.workingTracks];
         item.trackCount = state.workingTracks.length;
         item.durationMs = calcTracksDurationMs(state.workingTracks);
-        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        if (item.source === 'local' && !item.isDemo) saveLocalStorage();
         state.arrangeMode = false;
         syncHeroModeButtons();
         renderHero(item);
@@ -2865,7 +2865,7 @@
         state.tracksCache[item.uid] = remaining;
         item.trackCount = remaining.length;
         item.durationMs = calcTracksDurationMs(remaining);
-        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        if (item.source === 'local' && !item.isDemo) saveLocalStorage();
         state.selectedTrackKeys.clear();
         renderHero(item);
         renderSidebar();
@@ -2919,7 +2919,7 @@
       const rmSet = new Set(targets.map(i => i.uid));
       state.items = state.items.filter(i => !rmSet.has(i.uid));
       for (const uid of rmSet) delete state.tracksCache[uid];
-      saveLocalVault();
+      saveLocalStorage();
       if (rmSet.has(state.activeUid)) {
         state.activeUid = null;
         document.getElementById('stageContent').style.display = 'none';
@@ -3192,7 +3192,7 @@
         state.tracksCache[target.uid] = [...(state.tracksCache[target.uid] || []), ...matched];
         target.trackCount = state.tracksCache[target.uid].length;
         target.durationMs = calcTracksDurationMs(state.tracksCache[target.uid]);
-        if (target.source === 'local' && !target.isDemo) saveLocalVault();
+        if (target.source === 'local' && !target.isDemo) saveLocalStorage();
       }
 
       state.lastAppendResult = { targetUid: target.uid, addedCount: matched.length, skippedCount: skipped, targetName: target.name };
@@ -3248,7 +3248,7 @@
       const matched = [], unmatched = [];
 
       for (const t of tracks) {
-        // Local vault accepts everything 1:1
+        // Local Storage accepts everything 1:1
         if (destSource === 'local') { matched.push({ ...t, source: 'local' }); continue; }
         // Already native URI/ID
         if (destSource === 'spotify' && t.uri && t.uri.startsWith('spotify:track:')) { matched.push({ ...t }); continue; }
@@ -3302,13 +3302,13 @@
       const uid = `${src}:playlist:${id}`;
       const item = {
         uid, id, source: src, type: 'playlist', name, description: desc || '',
-        owner: src === 'local' ? 'Local Vault' : src.toUpperCase(),
+        owner: src === 'local' ? 'Local Storage' : src.toUpperCase(),
         isOwned: true, isPublic, isDemo: isDemoMode && src !== 'local',
         trackCount: tracks.length, durationMs: calcTracksDurationMs(tracks), coverUrl: ''
       };
       state.items.unshift(item);
       state.tracksCache[uid] = tracks;
-      if (src === 'local') saveLocalVault();
+      if (src === 'local') saveLocalStorage();
       renderSidebar();
       renderBatchEditor();
       return item;
@@ -3650,7 +3650,7 @@
           saved++;
         } catch (e) { showToast(`Failed updating "${it.name}": ${e.message}`, 'err'); }
       }
-      saveLocalVault();
+      saveLocalStorage();
       renderSidebar();
       if (state.activeUid) renderHero(getActiveItem());
       renderBatchEditor();
@@ -3682,7 +3682,7 @@
           });
         }
         item.name = name; item.description = desc; item.isPublic = isPublic;
-        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        if (item.source === 'local' && !item.isDemo) saveLocalStorage();
         closeModal('editMetaModal');
         renderHero(item);
         renderSidebar();
@@ -3815,7 +3815,7 @@
       initSidebarResizer();
       initDropzone();
       renderSourceChips();
-      loadLocalVault();
+      loadLocalStorage();
       renderSidebar();
       renderImportQueue();
       renderBatchEditor();
