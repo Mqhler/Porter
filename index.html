@@ -45,6 +45,7 @@
       --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
       --topbar-h: 64px;
       --mobile-nav-h: 68px;
+      --sidebar-w: 360px;
     }
 
     [data-theme="light"] {
@@ -139,6 +140,11 @@
     .btn:hover:not(:disabled) { background: var(--btn-sec-hover); }
     .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     .btn-primary { background: var(--btn-pri-bg); color: var(--btn-pri-text); border-color: transparent; min-height: 46px; }
     .btn-primary:hover:not(:disabled) { background: var(--btn-pri-hover); }
     .btn-accent { background: var(--accent); color: #0C0C0E; border-color: transparent; }
@@ -193,9 +199,47 @@
 
     /* Library Split */
     .lib-sidebar {
-      width: 370px; flex-shrink: 0; background: var(--bg-panel); border-right: 1px solid var(--border);
+      width: var(--sidebar-w); min-width: 260px; max-width: 75vw; flex-shrink: 0;
+      background: var(--bg-panel); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; min-height: 0;
     }
+    .lib-sidebar.animating { transition: width 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+    /* Desktop Split-Pane Resizer Handle */
+    .sidebar-resizer {
+      width: 10px; margin-left: -5px; margin-right: -5px; flex-shrink: 0;
+      cursor: col-resize; position: relative; z-index: 18;
+      touch-action: none; user-select: none;
+    }
+    .sidebar-resizer::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+      width: 2px; transform: translateX(-50%); background: transparent;
+      transition: background 0.15s ease, width 0.15s ease;
+    }
+    .sidebar-resizer:hover::after,
+    .sidebar-resizer.dragging::after {
+      background: var(--accent); width: 3px;
+    }
+
+    /* Dropdown / Popover Menu (Actions) */
+    .dropdown-wrap { position: relative; display: inline-flex; }
+    .dropdown-menu {
+      position: absolute; top: calc(100% + 8px); left: 0; min-width: 220px; z-index: 45;
+      background: var(--bg-panel); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 6px; box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .dropdown-item {
+      appearance: none; border: none; background: transparent; color: var(--text-primary);
+      font-family: inherit; font-size: 13.5px; font-weight: 600; text-align: left;
+      padding: 10px 12px; border-radius: 10px; cursor: pointer;
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      transition: background 0.12s ease;
+    }
+    .dropdown-item:hover { background: var(--bg-hover); }
+    .dropdown-item.danger { color: var(--danger); }
+    .dropdown-item.danger:hover { background: var(--danger-soft); }
+    .dropdown-sep { height: 1px; background: var(--border); margin: 4px 6px; }
     .sidebar-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
     .search-wrap { position: relative; display: flex; align-items: center; }
     .search-wrap svg { position: absolute; left: 13px; color: var(--text-muted); pointer-events: none; }
@@ -228,6 +272,11 @@
     .lib-meta { flex: 1; min-width: 0; }
     .lib-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lib-sub { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-desc-wide {
+      display: none; font-size: 12px; color: var(--text-muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .lib-sidebar.sidebar-wide .lib-desc-wide { display: block; }
     .pin-btn {
       appearance: none; border: none; background: transparent; color: var(--text-muted);
       width: 32px; height: 32px; border-radius: 999px; cursor: pointer;
@@ -456,7 +505,8 @@
       .nav-pills { display: none; }
       .mobile-bottom-nav { display: grid; }
       .floating-clip-pill { bottom: calc(var(--mobile-nav-h) + 14px); right: 14px; }
-      .lib-sidebar { width: 100%; border-right: none; }
+      .lib-sidebar { width: 100% !important; min-width: 0; max-width: none; border-right: none; }
+      .sidebar-resizer, #sidebarExpandBtn { display: none !important; }
       .detail-stage { display: none; width: 100%; }
       .mobile-detail-open .lib-sidebar { display: none; }
       .mobile-detail-open .detail-stage { display: block; }
@@ -523,14 +573,15 @@
       <!-- ==================== VIEW 1: LIBRARY ==================== -->
       <section id="viewLibrary" class="view-pane">
         <!-- Left Sidebar -->
-        <aside class="lib-sidebar">
+        <aside id="libSidebar" class="lib-sidebar">
           <div class="sidebar-head">
-            <div style="display:flex;gap:8px;align-items:center;">
-              <div class="search-wrap" style="flex:1;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div class="search-wrap" style="flex:1;min-width:0;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input id="libSearch" class="search-pill" type="text" placeholder="Search library..." oninput="renderSidebar()" />
               </div>
-              <button id="btnSelectMode" class="btn btn-sm" onclick="toggleSelectMode()">Select</button>
+              <button id="btnSelectMode" class="btn btn-sm" aria-pressed="false" onclick="toggleSelectMode()">Select</button>
+              <button id="sidebarExpandBtn" class="icon-btn" style="width:36px;height:36px;flex-shrink:0;" onclick="toggleExpandSidebar()" title="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false"></button>
             </div>
             <div id="typeChips" class="chips-row"></div>
             <div id="sourceChips" class="chips-row"></div>
@@ -547,6 +598,9 @@
             </div>
           </div>
         </aside>
+
+        <!-- Drag-Resize Splitter Handle (Desktop) -->
+        <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize library sidebar" title="Drag to resize · Double-click to reset"></div>
 
         <!-- Right Detail Stage -->
         <div id="detailStage" class="detail-stage">
@@ -585,17 +639,30 @@
                 <span id="btnHeroPinLabel">Pin</span>
               </button>
               <button class="btn btn-primary" onclick="clipAllActiveTracks()">+ Clip All</button>
-              <button id="btnSelectTracks" class="btn" onclick="toggleTrackSelectMode()">Select Tracks</button>
-              <button id="btnArrangeTracks" class="btn" onclick="toggleArrangeMode()">Arrange Tracks</button>
-              <button id="btnEditMeta" class="btn" onclick="openEditMetaModal(state.activeUid)">Edit Info</button>
-              <button class="btn" onclick="exportSingleActive()">Export</button>
-              <button id="btnDeleteActive" class="btn btn-danger" onclick="openDeleteModal([state.activeUid])">Delete</button>
+              <button id="btnSelectTracks" class="btn" aria-pressed="false" onclick="toggleTrackSelectMode()">Select Tracks</button>
+              <button id="btnArrangeTracks" class="btn" aria-pressed="false" onclick="toggleArrangeMode()">Arrange Tracks</button>
+
+              <!-- Actions Dropdown (Click again to close / deselect) -->
+              <div id="heroActionsDropdownWrap" class="dropdown-wrap">
+                <button id="btnHeroActions" class="btn" aria-haspopup="menu" aria-expanded="false" onclick="toggleHeroActionsMenu(event)">
+                  <span>Actions</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="heroActionsMenu" class="dropdown-menu hidden" role="menu">
+                  <button id="menuEditMeta" class="dropdown-item" role="menuitem" onclick="closeAllMenus(); openEditMetaModal(state.activeUid)">Edit Details</button>
+                  <button id="menuArrangeTracks" class="dropdown-item" role="menuitem" onclick="closeAllMenus(); toggleArrangeMode()">Arrange Tracks</button>
+                  <button class="dropdown-item" role="menuitem" onclick="closeAllMenus(); clipAllActiveTracks()">Clip All Tracks</button>
+                  <button class="dropdown-item" role="menuitem" onclick="closeAllMenus(); exportSingleActive()">Export CSV</button>
+                  <div id="menuDeleteSep" class="dropdown-sep"></div>
+                  <button id="menuDeleteActive" class="dropdown-item danger" role="menuitem" onclick="closeAllMenus(); openDeleteModal([state.activeUid])">Delete Playlist</button>
+                </div>
+              </div>
             </div>
 
-            <!-- Arrange Mode Toolbar -->
+            <!-- Arrange Tracks Banner -->
             <div id="arrangeBanner" class="toolbar-banner hidden">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-                <strong style="margin-right:6px;">Arrange:</strong>
+                <strong style="font-size:13px;margin-right:4px;">Arrange:</strong>
                 <button class="btn btn-sm" onclick="sortDraft('title')">Title</button>
                 <button class="btn btn-sm" onclick="sortDraft('artist')">Artist</button>
                 <button class="btn btn-sm" onclick="sortDraft('album')">Album</button>
@@ -606,39 +673,39 @@
               </div>
               <div style="display:flex;gap:8px;">
                 <button class="btn btn-sm" onclick="toggleArrangeMode(false)">Cancel</button>
-                <button class="btn btn-primary btn-sm" onclick="saveArrangedTracks()">Save Track Order</button>
+                <button class="btn btn-primary btn-sm" onclick="saveArrangedTracks()">Save Order</button>
               </div>
             </div>
 
-            <!-- Select Tracks Toolbar -->
+            <!-- Select Tracks Banner -->
             <div id="selectTracksBanner" class="toolbar-banner hidden">
-              <span id="selectedTracksCount" style="font-weight:800;">0 tracks selected</span>
+              <span id="selectedTracksCount" style="font-weight:800;font-size:13.5px;">0 tracks selected</span>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <button class="btn btn-sm" onclick="selectAllActiveTracks()">Select All</button>
-                <button class="btn btn-primary btn-sm" onclick="addSelectedTracksToClipboard()">Clip Selected</button>
-                <button id="btnRemoveSelectedTracks" class="btn btn-danger-solid btn-sm hidden" onclick="removeSelectedTracksFromPlaylist()">Remove Selected (0)</button>
+                <button class="btn btn-primary btn-sm" onclick="addSelectedTracksToClipboard()">+ Add to Clipboard</button>
+                <button id="btnRemoveSelectedTracks" class="btn btn-sm btn-danger hidden" onclick="removeSelectedTracksFromPlaylist()">Remove Selected (0)</button>
                 <button class="btn btn-sm" onclick="toggleTrackSelectMode()">Done</button>
               </div>
             </div>
 
-            <!-- Apple Music Copy Helper -->
-            <div id="appleCopyBanner" class="info-callout hidden" style="margin:0 32px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-              <span id="appleCopyText">Apple Music API does not support in-place edits.</span>
+            <!-- Apple Music Copy Helper Banner -->
+            <div id="appleCopyBanner" class="toolbar-banner hidden">
+              <span id="appleCopyText" style="font-size:13.5px;font-weight:600;"></span>
               <div style="display:flex;gap:8px;">
-                <button class="btn btn-primary btn-sm" onclick="confirmAppleCopyAction()">Save New Copy</button>
+                <button class="btn btn-primary btn-sm" onclick="confirmAppleCopyAction()">Save Copy to Apple Music</button>
                 <button class="btn btn-sm" onclick="dismissAppleCopyBanner()">Dismiss</button>
               </div>
             </div>
 
-            <!-- Search Within Playlist/Album -->
+            <!-- Search Within Playlist / Album -->
             <div class="track-search-bar">
               <div class="track-search-wrap">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input id="trackSearch" class="search-pill" style="height:38px;padding-right:34px;" type="text" placeholder="Filter songs by title, artist, or album..." oninput="onTrackSearchInput()" />
-                <button id="trackSearchClear" class="track-search-clear hidden" onclick="clearTrackSearch()" aria-label="Clear search">✕</button>
+                <input id="trackSearch" class="search-pill" type="text" placeholder="Search songs in this playlist or album..." oninput="onTrackSearchInput()" />
+                <button id="trackSearchClear" class="track-search-clear hidden" onclick="clearTrackSearch()" aria-label="Clear track search">✕</button>
               </div>
               <span id="trackSearchCount" class="track-search-badge hidden"></span>
-              <span id="trackSearchDragHint" class="hidden" style="font-size:12.5px;color:var(--accent);font-weight:700;">Clear search to drag-reorder</span>
+              <span id="trackSearchDragHint" class="track-search-badge hidden" style="color:var(--accent);">Clear search to drag-reorder tracks</span>
             </div>
 
             <!-- Tracklist -->
@@ -657,75 +724,82 @@
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
               <div>
                 <h2 style="margin:0;font-size:24px;font-weight:800;">Music Clipboard</h2>
-                <div style="color:var(--text-secondary);font-size:13.5px;">Collect songs from any album or playlist, then append to an existing playlist with live duplicate detection, create a new playlist, or export.</div>
+                <div style="color:var(--text-secondary);font-size:13.5px;">Collect songs from any album or playlist, then append to an existing playlist with live duplicate scanning, create a new playlist, or export.</div>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button id="btnLastUnmatchedClip" class="btn btn-accent btn-sm hidden" onclick="openUnmatchedModal()">Last Unmatched Report (0)</button>
-                <button class="btn btn-sm" onclick="dedupeClipboard()">Deduplicate</button>
-                <button class="btn btn-sm btn-danger" onclick="clearClipboard()">Clear Clipboard</button>
-              </div>
+              <button id="btnLastUnmatchedClip" class="btn btn-accent btn-sm hidden" onclick="openUnmatchedModal()">Last Unmatched Report (0)</button>
             </div>
 
             <div class="clip-grid">
-              <!-- Left: Clipped Tracks -->
+              <!-- Left: Clipped Tracks Queue -->
               <div class="card">
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                  <strong id="clipCountHeading">0 tracks in Clipboard</strong>
-                  <span style="font-size:12px;color:var(--text-muted);">Drag or use ↑↓ to reorder</span>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+                  <strong id="clipCountHeading" style="font-size:16px;">0 tracks in Clipboard</strong>
+                  <div style="display:flex;gap:8px;">
+                    <button class="btn btn-sm" onclick="dedupeClipboard()">Deduplicate</button>
+                    <button class="btn btn-sm btn-danger" onclick="clearClipboard()">Clear</button>
+                  </div>
                 </div>
-                <div id="clipTrackList" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <div id="clipTrackList" style="display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;"></div>
               </div>
 
-              <!-- Right: Destination / Action Card (3 Prominent Always-Visible Tabs) -->
+              <!-- Right: Destination Actions (Append / Create / Export) -->
               <div class="card">
-                <div class="nav-pills" style="width:100%;justify-content:space-between;">
-                  <button id="clipTabAppend" class="nav-pill active" style="flex:1;justify-content:center;padding:0 10px;" onclick="switchClipActionTab('append')">Append to Existing</button>
-                  <button id="clipTabCreate" class="nav-pill" style="flex:1;justify-content:center;padding:0 10px;" onclick="switchClipActionTab('create')">Create New</button>
-                  <button id="clipTabExport" class="nav-pill" style="flex:1;justify-content:center;padding:0 10px;" onclick="switchClipActionTab('export')">Export</button>
+                <div class="nav-pills" style="width:100%;">
+                  <button id="clipTabAppend" class="nav-pill active" style="flex:1;justify-content:center;" onclick="switchClipActionTab('append')">Append to Existing</button>
+                  <button id="clipTabCreate" class="nav-pill" style="flex:1;justify-content:center;" onclick="switchClipActionTab('create')">Create New</button>
+                  <button id="clipTabExport" class="nav-pill" style="flex:1;justify-content:center;" onclick="switchClipActionTab('export')">Export</button>
                 </div>
 
-                <!-- Subtab 1 (DEFAULT): Append to Existing Playlist -->
+                <!-- Shared Progress Bar -->
+                <div id="clipProgressWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+                  <div id="clipProgressText" style="font-size:13px;font-weight:700;color:var(--text-secondary);">Processing...</div>
+                  <div class="progress-track"><div id="clipProgressFill" class="progress-fill"></div></div>
+                </div>
+
+                <!-- Action Tab 1: Append to Existing Playlist -->
                 <div id="clipPaneAppend" style="display:flex;flex-direction:column;gap:12px;">
-                  <div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                      <label class="field-label" style="margin:0;">1. Filter &amp; Pick Target Playlist</label>
-                      <button id="btnAppendConnectLink" class="btn btn-sm hidden" style="min-height:26px;padding:0 10px;font-size:11.5px;" onclick="openSourcesModal()">+ Connect Spotify / YT / Apple</button>
-                    </div>
-                    <div id="appendSourceChips" class="chips-row" style="margin-bottom:8px;"></div>
-                    <div class="search-wrap" style="margin-bottom:8px;">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      <input id="appendTargetSearch" class="search-pill" style="height:36px;" type="text" placeholder="Search target playlists..." oninput="renderAppendTargetPicker()" />
-                    </div>
-                    <div id="appendTargetList" class="target-picker-list"></div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="field-label" style="margin:0;">Select Target Playlist</span>
+                    <button id="btnAppendConnectLink" class="btn btn-sm hidden" onclick="openSourcesModal()">+ Connect Sources</button>
                   </div>
 
-                  <!-- Live Duplicate Status Card -->
+                  <div id="appendSourceChips" class="chips-row"></div>
+                  <input id="appendTargetSearch" class="input" type="text" placeholder="Search writable playlists..." oninput="renderAppendTargetPicker()" />
+                  <div id="appendTargetList" class="target-picker-list"></div>
+
+                  <!-- Live Duplicate Detection Card -->
                   <div id="appendDupNotice" class="dup-notice-card hidden">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-                      <div>
-                        <div id="appendDupTitle" style="font-weight:800;font-size:13.5px;"></div>
-                        <div id="appendDupSub" style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;"></div>
-                      </div>
-                      <button id="btnToggleAppendDupList" class="btn btn-sm hidden" style="min-height:28px;padding:0 10px;font-size:11.5px;" onclick="toggleAppendDupList()">Show Duplicates</button>
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                      <strong id="appendDupTitle" style="font-size:13.5px;"></strong>
+                      <span id="appendDupSub" style="font-size:12px;color:var(--text-secondary);"></span>
                     </div>
-                    <label id="lblSkipDuplicates" class="check-label hidden" style="font-size:12.5px;">
-                      <input type="checkbox" id="chkSkipDuplicates" checked onchange="updateAppendButtonState()" />
-                      Skip duplicate songs automatically
-                    </label>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                      <label id="lblSkipDuplicates" class="check-label" style="font-size:12.5px;">
+                        <input type="checkbox" id="chkSkipDuplicates" checked onchange="updateAppendButtonState()" />
+                        Skip duplicate songs automatically
+                      </label>
+                      <button id="btnToggleAppendDupList" class="btn btn-sm hidden" onclick="toggleAppendDupList()">Show Duplicates (0)</button>
+                    </div>
                     <div id="appendDupListBox" class="dup-list-box hidden"></div>
                   </div>
 
-                  <div class="toggle-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
-                    <label class="check-label"><input type="checkbox" id="clipAppendStrict" checked onchange="syncMatchToggles('append')" /> Strict 1:1 Match Verification</label>
-                    <label class="check-label"><input type="checkbox" id="clipAppendAutoTxt" checked onchange="syncMatchToggles('append')" /> Auto-download unmatched <code class="mono">.txt</code> report</label>
+                  <div class="toggle-row" style="gap:10px;">
+                    <label class="check-label" style="font-size:12.5px;">
+                      <input type="checkbox" id="clipAppendStrict" checked onchange="syncMatchToggles('clipAppend')" />
+                      Strict 1:1 Match Verification
+                    </label>
+                    <label class="check-label" style="font-size:12.5px;">
+                      <input type="checkbox" id="clipAppendAutoTxt" checked onchange="syncMatchToggles('clipAppend')" />
+                      Auto-download unmatched <code class="mono">.txt</code>
+                    </label>
                   </div>
 
-                  <button id="btnClipAppend" class="btn btn-primary" onclick="appendClipboardToPlaylist()">Select a Target Playlist</button>
+                  <button id="btnClipAppend" class="btn btn-primary" style="width:100%;" onclick="appendClipboardToPlaylist()" disabled>Select a Target Playlist</button>
 
-                  <!-- Post-Append Result Summary Banner -->
+                  <!-- Post-Append Result Summary -->
                   <div id="appendResultBanner" class="result-banner hidden">
-                    <div id="appendResultSummary" style="font-weight:800;font-size:13.5px;"></div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <div id="appendResultSummary" style="font-size:13.5px;font-weight:700;color:var(--success);"></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
                       <button id="btnShowSkippedDups" class="btn btn-sm hidden" onclick="toggleSkippedDupsResult()">Show skipped duplicates (0)</button>
                       <button id="btnAppendOpenUnmatched" class="btn btn-accent btn-sm hidden" onclick="openUnmatchedModal()">View Unmatched Report</button>
                     </div>
@@ -733,7 +807,7 @@
                   </div>
                 </div>
 
-                <!-- Subtab 2: Create New Playlist -->
+                <!-- Action Tab 2: Create New Playlist -->
                 <div id="clipPaneCreate" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
                   <div>
                     <label class="field-label">Destination Platform</label>
@@ -742,40 +816,41 @@
                       <option value="ytmusic">YouTube Music</option>
                       <option value="youtube">YouTube</option>
                       <option value="apple">Apple Music</option>
-                      <option value="local" selected>Local Files Vault</option>
+                      <option value="local">Local Files Vault</option>
                     </select>
                   </div>
                   <div>
                     <label class="field-label">Playlist Name</label>
-                    <input id="clipCreateName" class="input" placeholder="e.g. Late Night Crate" />
+                    <input id="clipCreateName" class="input" placeholder="e.g. Late Night Mix" />
                   </div>
                   <div>
                     <label class="field-label">Description</label>
-                    <textarea id="clipCreateDesc" class="textarea" placeholder="Optional description..."></textarea>
+                    <textarea id="clipCreateDesc" class="textarea" placeholder="Optional playlist description..."></textarea>
                   </div>
                   <label class="check-label">
                     <input type="checkbox" id="clipCreatePublic" checked />
                     Public Playlist
                   </label>
-                  <div class="toggle-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
-                    <label class="check-label"><input type="checkbox" id="clipStrictMatch" checked onchange="syncMatchToggles('clip')" /> Strict 1:1 Match Verification</label>
-                    <label class="check-label"><input type="checkbox" id="clipAutoTxt" checked onchange="syncMatchToggles('clip')" /> Auto-download unmatched <code class="mono">.txt</code> report</label>
+                  <div class="toggle-row" style="gap:10px;">
+                    <label class="check-label" style="font-size:12.5px;">
+                      <input type="checkbox" id="clipStrictMatch" checked onchange="syncMatchToggles('clip')" />
+                      Strict 1:1 Match Verification
+                    </label>
+                    <label class="check-label" style="font-size:12.5px;">
+                      <input type="checkbox" id="clipAutoTxt" checked onchange="syncMatchToggles('clip')" />
+                      Auto-download unmatched <code class="mono">.txt</code>
+                    </label>
                   </div>
-                  <button id="btnClipCreate" class="btn btn-primary" onclick="createPlaylistFromClipboard()">Create Playlist</button>
+                  <button class="btn btn-primary" style="width:100%;" onclick="createPlaylistFromClipboard()">Create Playlist from Clipboard</button>
                 </div>
 
-                <!-- Subtab 3: Export Clipboard -->
+                <!-- Action Tab 3: Export Local File -->
                 <div id="clipPaneExport" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-                  <div style="font-size:13px;color:var(--text-secondary);">Download all tracks currently in your Clipboard as a portable file.</div>
-                  <button class="btn" onclick="exportClipboardAs('csv')">Download CSV (.csv)</button>
-                  <button class="btn" onclick="exportClipboardAs('json')">Download JSON (.json)</button>
-                  <button class="btn" onclick="exportClipboardAs('m3u8')">Download M3U8 (.m3u8)</button>
-                  <button class="btn" onclick="exportClipboardAs('txt')">Download Plain Text (.txt)</button>
-                </div>
-
-                <div id="clipProgressWrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
-                  <div id="clipProgressText" style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">Working...</div>
-                  <div class="progress-track"><div id="clipProgressFill" class="progress-fill"></div></div>
+                  <div style="font-size:13px;color:var(--text-secondary);">Download all tracks currently in your Music Clipboard as a local file:</div>
+                  <button class="btn" onclick="exportClipboardAs('csv')">Download CSV Spreadsheet (.csv)</button>
+                  <button class="btn" onclick="exportClipboardAs('json')">Download JSON Bundle (.json)</button>
+                  <button class="btn" onclick="exportClipboardAs('m3u8')">Download M3U8 Playlist (.m3u8)</button>
+                  <button class="btn" onclick="exportClipboardAs('txt')">Download Plain Tracklist (.txt)</button>
                 </div>
               </div>
             </div>
@@ -1196,6 +1271,10 @@
       appendTargetUid: null,
       appendScan: { targetUid: null, targetName: '', duplicates: [], unique: [], loading: false },
       lastAppendResult: null,
+
+      sidebarWidth: 360,
+      prevSidebarWidth: 360,
+      heroActionsOpen: false,
 
       searchCache: new Map()
     };
@@ -2040,7 +2119,131 @@
     /* ==========================================================================
        9. NAVIGATION, LIBRARY SIDEBAR & DETAIL STAGE
        ========================================================================== */
+    function clampSidebarWidth(w) {
+      const maxW = Math.max(360, Math.min(Math.floor(window.innerWidth * 0.75), window.innerWidth - 320));
+      return Math.max(260, Math.min(maxW, Math.round(w)));
+    }
+
+    function applySidebarWidth(w, animate = false, persist = true) {
+      const sidebar = document.getElementById('libSidebar');
+      const clamped = clampSidebarWidth(w);
+      state.sidebarWidth = clamped;
+      if (animate && sidebar) {
+        sidebar.classList.add('animating');
+        setTimeout(() => sidebar.classList.remove('animating'), 220);
+      }
+      document.documentElement.style.setProperty('--sidebar-w', clamped + 'px');
+      if (sidebar) sidebar.classList.toggle('sidebar-wide', clamped >= 460);
+      if (persist) localStorage.setItem('cratesync_sidebar_w', String(clamped));
+      updateSidebarExpandBtn();
+    }
+
+    function updateSidebarExpandBtn() {
+      const btn = document.getElementById('sidebarExpandBtn');
+      if (!btn) return;
+      const isExpanded = state.sidebarWidth >= 460;
+      btn.setAttribute('aria-expanded', String(isExpanded));
+      btn.title = isExpanded ? 'Restore sidebar width' : 'Expand sidebar';
+      btn.setAttribute('aria-label', btn.title);
+      btn.classList.toggle('active', isExpanded);
+      btn.innerHTML = isExpanded
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/><line x1="20" y1="4" x2="20" y2="20"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/><line x1="4" y1="4" x2="4" y2="20"/></svg>`;
+    }
+
+    function toggleExpandSidebar() {
+      const isExpanded = state.sidebarWidth >= 460;
+      if (isExpanded) {
+        applySidebarWidth(state.prevSidebarWidth < 460 ? state.prevSidebarWidth : 360, true, true);
+      } else {
+        state.prevSidebarWidth = state.sidebarWidth;
+        const target = Math.min(720, Math.floor(window.innerWidth * 0.58));
+        applySidebarWidth(Math.max(480, target), true, true);
+      }
+    }
+
+    function initSidebarResizer() {
+      const saved = Number(localStorage.getItem('cratesync_sidebar_w'));
+      applySidebarWidth(saved && !isNaN(saved) ? saved : 360, false, false);
+
+      const handle = document.getElementById('sidebarResizer');
+      if (!handle) return;
+      let dragging = false;
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (window.innerWidth <= 959) return;
+        dragging = true;
+        handle.classList.add('dragging');
+        handle.setPointerCapture(e.pointerId);
+        document.body.style.userSelect = 'none';
+        document.body.style.cursor = 'col-resize';
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        applySidebarWidth(e.clientX, false, false);
+      });
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        handle.classList.remove('dragging');
+        if (e && handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+        document.body.style.userSelect = '';
+        document.body.style.cursor = '';
+        localStorage.setItem('cratesync_sidebar_w', String(state.sidebarWidth));
+      };
+
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+      handle.addEventListener('dblclick', () => applySidebarWidth(360, true, true));
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 959) applySidebarWidth(state.sidebarWidth, false, false);
+      });
+    }
+
+    function closeAllMenus() {
+      state.heroActionsOpen = false;
+      const menu = document.getElementById('heroActionsMenu');
+      const btn = document.getElementById('btnHeroActions');
+      if (menu) menu.classList.add('hidden');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function toggleHeroActionsMenu(e) {
+      if (e) e.stopPropagation();
+      const willOpen = !state.heroActionsOpen;
+      closeAllMenus();
+      if (willOpen) {
+        state.heroActionsOpen = true;
+        const menu = document.getElementById('heroActionsMenu');
+        const btn = document.getElementById('btnHeroActions');
+        if (menu) menu.classList.remove('hidden');
+        if (btn) {
+          btn.classList.add('active');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      }
+    }
+
+    function initGlobalMenuListeners() {
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('heroActionsDropdownWrap');
+        if (state.heroActionsOpen && wrap && !wrap.contains(e.target)) {
+          closeAllMenus();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.heroActionsOpen) closeAllMenus();
+      });
+    }
+
     function switchTab(tab) {
+      closeAllMenus();
       state.tab = tab;
       ['library', 'clipboard', 'import', 'batch'].forEach(t => {
         document.getElementById('view' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
@@ -2124,6 +2327,7 @@
                 <span class="src-logo">${getSourceLogoSVG(it.source, 13)}</span>
                 <span>${it.type === 'album' ? 'Album' : 'Playlist'} · ${it.trackCount} tracks</span>
               </div>
+              ${it.description ? `<div class="lib-desc-wide">${escHtml(it.description)}</div>` : ''}
             </div>
             ${!state.selectMode ? `
               <button class="pin-btn ${isPin ? 'pinned' : ''}" onclick="event.stopPropagation(); togglePin('${escHtml(it.uid)}')" title="${isPin ? 'Unpin' : 'Pin to top'}">
@@ -2146,7 +2350,10 @@
 
       document.getElementById('bulkBar').classList.toggle('hidden', !state.selectMode);
       document.getElementById('bulkCount').textContent = `${state.selectedUids.size} selected`;
-      document.getElementById('btnSelectMode').textContent = state.selectMode ? 'Cancel' : 'Select';
+      const selBtn = document.getElementById('btnSelectMode');
+      selBtn.textContent = state.selectMode ? 'Cancel' : 'Select';
+      selBtn.classList.toggle('active', state.selectMode);
+      selBtn.setAttribute('aria-pressed', String(state.selectMode));
     }
 
     function togglePin(uid) {
@@ -2183,10 +2390,15 @@
     async function openItem(uid, openMobile = true) {
       const item = state.items.find(i => i.uid === uid);
       if (!item) return;
+      closeAllMenus();
       state.activeUid = uid;
       state.arrangeMode = false;
       state.trackSelectMode = false;
       state.selectedTrackIndices.clear();
+      const selTrBtn = document.getElementById('btnSelectTracks');
+      if (selTrBtn) { selTrBtn.classList.remove('active'); selTrBtn.setAttribute('aria-pressed', 'false'); }
+      const arrBtn = document.getElementById('btnArrangeTracks');
+      if (arrBtn) { arrBtn.classList.remove('active'); arrBtn.setAttribute('aria-pressed', 'false'); }
       document.getElementById('stageEmpty').classList.add('hidden');
       document.getElementById('stageContent').classList.remove('hidden');
       document.getElementById('arrangeBanner').classList.add('hidden');
@@ -2233,9 +2445,13 @@
       document.getElementById('btnHeroPinLabel').textContent = state.pinnedUids.has(item.uid) ? 'Pinned' : 'Pin';
 
       const isEditablePlaylist = item.type === 'playlist' && (item.isOwned || item.source === 'apple');
+      const canEditMeta = item.type === 'playlist' && item.isOwned;
+      const canDelete = item.type === 'playlist';
       document.getElementById('btnArrangeTracks').classList.toggle('hidden', !isEditablePlaylist);
-      document.getElementById('btnEditMeta').classList.toggle('hidden', !(item.type === 'playlist' && item.isOwned));
-      document.getElementById('btnDeleteActive').classList.toggle('hidden', item.type !== 'playlist');
+      document.getElementById('menuArrangeTracks').classList.toggle('hidden', !isEditablePlaylist);
+      document.getElementById('menuEditMeta').classList.toggle('hidden', !canEditMeta);
+      document.getElementById('menuDeleteActive').classList.toggle('hidden', !canDelete);
+      document.getElementById('menuDeleteSep').classList.toggle('hidden', !canDelete);
     }
 
     /* ==========================================================================
@@ -2337,6 +2553,11 @@
       state.trackSelectMode = !state.trackSelectMode;
       if (state.trackSelectMode && state.arrangeMode) toggleArrangeMode(false);
       state.selectedTrackIndices.clear();
+      const btn = document.getElementById('btnSelectTracks');
+      if (btn) {
+        btn.classList.toggle('active', state.trackSelectMode);
+        btn.setAttribute('aria-pressed', String(state.trackSelectMode));
+      }
       document.getElementById('selectTracksBanner').classList.toggle('hidden', !state.trackSelectMode);
       document.getElementById('trackWrap').classList.toggle('select-tracks-active', state.trackSelectMode);
       updateSelectedTracksBanner();
@@ -2368,6 +2589,11 @@
       if (next) {
         if (state.trackSelectMode) toggleTrackSelectMode();
         state.arrangeDraft = [...(state.tracksCache[state.activeUid] || [])];
+      }
+      const btn = document.getElementById('btnArrangeTracks');
+      if (btn) {
+        btn.classList.toggle('active', next);
+        btn.setAttribute('aria-pressed', String(next));
       }
       document.getElementById('arrangeBanner').classList.toggle('hidden', !next);
       document.getElementById('trackWrap').classList.toggle('arrange-active', next);
@@ -3303,6 +3529,8 @@
     window.addEventListener('DOMContentLoaded', async () => {
       applyTheme(localStorage.getItem('cratesync_theme') || 'dark');
       ingestSetupHash();
+      initSidebarResizer();
+      initGlobalMenuListeners();
       loadPins();
       loadYtCatOverrides();
       loadClipboard();
