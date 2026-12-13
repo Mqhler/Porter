@@ -1,0 +1,3827 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CrateSync — Multi-Platform Music Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async defer></script>
+  <style>
+    :root {
+      --bg-app: #0C0C0E;
+      --bg-panel: #141417;
+      --bg-card: #1A1A1F;
+      --bg-hover: #23232A;
+      --bg-frosted: rgba(20, 20, 23, 0.82);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #F4F2EE;
+      --text-secondary: #A19E98;
+      --text-muted: #6E6B66;
+      --ivory: #EFECE6;
+      --ivory-text: #0C0C0E;
+      --brass: #D69E5C;
+      --brass-soft: rgba(214, 158, 92, 0.16);
+      --ok: #38C172;
+      --ok-soft: rgba(56, 193, 114, 0.14);
+      --warn: #E2A336;
+      --warn-soft: rgba(226, 163, 54, 0.15);
+      --danger: #E55353;
+      --danger-soft: rgba(229, 83, 83, 0.14);
+      --sidebar-w: 360px;
+      --header-h: 60px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
+      --hero-glow: rgba(214, 158, 92, 0.18);
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #F3F1EC;
+      --bg-panel: #FFFFFF;
+      --bg-card: #F7F5F0;
+      --bg-hover: #ECE9E1;
+      --bg-frosted: rgba(255, 255, 255, 0.84);
+      --border: rgba(20, 18, 15, 0.09);
+      --border-strong: rgba(20, 18, 15, 0.18);
+      --text-primary: #141417;
+      --text-secondary: #5C5952;
+      --text-muted: #8A867D;
+      --ivory: #141417;
+      --ivory-text: #F3F1EC;
+      --brass: #B37B35;
+      --brass-soft: rgba(179, 123, 53, 0.14);
+      --shadow-lg: 0 16px 40px rgba(20, 18, 15, 0.12);
+      --hero-glow: rgba(179, 123, 53, 0.13);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    mark {
+      background: var(--brass-soft);
+      color: var(--brass);
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* Top Banners */
+    .top-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .top-banner.show { display: flex; }
+    .demo-banner {
+      background: var(--brass-soft);
+      border-bottom: 1px solid rgba(214, 158, 92, 0.32);
+      color: var(--brass);
+    }
+    .scope-banner {
+      background: var(--warn-soft);
+      border-bottom: 1px solid rgba(226, 163, 54, 0.35);
+      color: var(--warn);
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* Header */
+    .topbar {
+      height: var(--header-h);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--bg-frosted);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--ivory);
+      color: var(--ivory-text);
+      display: grid;
+      place-items: center;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+    }
+    .nav-tab {
+      padding: 7px 15px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.16s, color 0.16s;
+    }
+    .nav-tab:hover { color: var(--text-primary); }
+    .nav-tab.active {
+      background: var(--ivory);
+      color: var(--ivory-text);
+    }
+    .badge-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--brass);
+      color: #0C0C0E;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--ivory);
+      color: var(--ivory-text);
+      border-color: transparent;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.92; background: var(--ivory); }
+    .btn-brass {
+      background: var(--brass-soft);
+      color: var(--brass);
+      border-color: rgba(214, 158, 92, 0.35);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(229, 83, 83, 0.32);
+    }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+    .btn-xs { padding: 4px 9px; font-size: 11.5px; }
+    .btn.active, .btn[aria-pressed="true"], .btn[aria-expanded="true"] {
+      background: var(--brass-soft);
+      color: var(--brass);
+      border-color: var(--brass);
+    }
+
+    /* Inputs */
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--brass); }
+
+    /* Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+    }
+    .view-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    .view-pane.active { display: flex; }
+
+    /* Library 2-Pane */
+    .lib-sidebar {
+      width: var(--sidebar-w);
+      min-width: 260px;
+      max-width: 72vw;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .sidebar-resizer {
+      width: 6px;
+      cursor: col-resize;
+      background: transparent;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+      margin-left: -3px;
+      margin-right: -3px;
+    }
+    .sidebar-resizer::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 2px;
+      width: 2px;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .sidebar-resizer:hover::after, .sidebar-resizer.dragging::after { background: var(--brass); }
+
+    .sidebar-top {
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .sidebar-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sidebar-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .search-input-wrap { position: relative; width: 100%; }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: none;
+      place-items: center;
+      background: var(--bg-hover);
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+    .search-clear-btn.show { display: grid; }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.active {
+      background: var(--ivory);
+      color: var(--ivory-text);
+      border-color: transparent;
+    }
+
+    .lib-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .lib-section-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 10px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .lib-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background 0.14s;
+      border: 1px solid transparent;
+    }
+    .lib-item:hover { background: var(--bg-hover); }
+    .lib-item.active {
+      background: var(--bg-card);
+      border-color: var(--border-strong);
+    }
+    .lib-cover {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .lib-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lib-meta { flex: 1; min-width: 0; }
+    .lib-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lib-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lib-desc-wide {
+      display: none;
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lib-sidebar.sidebar-wide .lib-desc-wide { display: block; }
+
+    /* Embedded Song Search Card */
+    .song-hit-card {
+      padding: 10px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .song-hit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .song-hit-containers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .container-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      max-width: 100%;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .container-chip:hover { border-color: var(--brass); background: var(--brass-soft); }
+    .container-type-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .index-bar {
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 4px 0 6px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--bg-hover);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--brass);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .pin-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      opacity: 0.55;
+      transition: opacity 0.15s, color 0.15s, background 0.15s;
+    }
+    .lib-item:hover .pin-btn, .pin-btn.pinned { opacity: 1; }
+    .pin-btn.pinned { color: var(--brass); background: var(--brass-soft); }
+
+    .check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .check-box.checked {
+      background: var(--ivory);
+      color: var(--ivory-text);
+      border-color: transparent;
+    }
+
+    .bulk-sidebar-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .bulk-sidebar-bar.show { display: flex; }
+
+    /* Detail Stage */
+    .detail-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      position: relative;
+      background: radial-gradient(ellipse 80% 340px at 30% 0%, var(--hero-glow), transparent 70%), var(--bg-app);
+    }
+    .empty-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 24px;
+      gap: 14px;
+    }
+    .hero {
+      padding: 26px 28px 20px;
+      display: flex;
+      gap: 22px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .hero-cover {
+      width: 156px;
+      height: 156px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .hero-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-info { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 8px; }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+    }
+    .hero-title {
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+    .hero-desc { font-size: 13.5px; color: var(--text-secondary); max-width: 680px; }
+    .hero-meta { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      position: relative;
+    }
+
+    /* Dropdown */
+    .dropdown-wrap { position: relative; }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 230px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: var(--shadow-lg);
+      z-index: 50;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dropdown-menu.open { display: flex; }
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .dropdown-item:hover { background: var(--bg-hover); }
+    .dropdown-item.danger { color: var(--danger); }
+    .dropdown-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+
+    /* Stage Body & Tracklist */
+    .stage-body { padding: 0 28px 100px; display: flex; flex-direction: column; gap: 12px; }
+    .mode-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-panel);
+      border: 1px solid var(--brass);
+    }
+    .mode-banner.show { display: flex; }
+
+    .track-search-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .track-head, .track-row {
+      display: grid;
+      grid-template-columns: 36px 44px minmax(0, 1.5fr) minmax(0, 1fr) 64px 86px;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .track-head {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+    }
+    .track-row { transition: background 0.14s, border-color 0.2s; border: 1px solid transparent; }
+    .track-row:hover { background: var(--bg-panel); }
+    @keyframes brassPulse {
+      0% { background: rgba(214, 158, 92, 0.34); border-color: var(--brass); }
+      70% { background: rgba(214, 158, 92, 0.14); border-color: var(--brass); }
+      100% { background: transparent; border-color: transparent; }
+    }
+    .track-row.pulse-highlight { animation: brassPulse 2.4s ease-out; }
+    .arrange-active .track-head, .arrange-active .track-row {
+      grid-template-columns: 34px 44px minmax(0, 1.4fr) minmax(0, 0.9fr) 60px 132px;
+    }
+    .track-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .track-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mob-dur { display: none; }
+    .track-actions-cell { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+    .clip-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      transition: background 0.14s, color 0.14s;
+      flex-shrink: 0;
+    }
+    .clip-btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .clip-btn.clipped { background: var(--ivory); color: var(--ivory-text); border-color: transparent; }
+    .icon-subtle {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .icon-subtle:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* Scrollable Secondary Views (Clipboard, Import, Batch Edit) */
+    .scroll-page {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 120px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .clip-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .seg-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-card);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+    }
+    .seg-tab {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .seg-tab.active { background: var(--ivory); color: var(--ivory-text); }
+
+    .target-list { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .target-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .target-row:hover { border-color: var(--border-strong); }
+    .target-row.selected { border-color: var(--brass); background: var(--brass-soft); }
+
+    .status-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-box.ok { background: var(--ok-soft); border: 1px solid rgba(56, 193, 114, 0.35); }
+    .status-box.warn { background: var(--warn-soft); border: 1px solid rgba(226, 163, 54, 0.35); }
+    .dup-list-box {
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Import Dropzone & Staged Cards */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover { border-color: var(--brass); background: var(--brass-soft); }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .status-pill.pending { background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border); }
+    .status-pill.importing { background: var(--brass-soft); color: var(--brass); }
+    .status-pill.done { background: var(--ok-soft); color: var(--ok); }
+    .status-pill.failed { background: var(--danger-soft); color: var(--danger); }
+
+    /* Batch Edit Sticky Bar */
+    .batch-row {
+      display: grid;
+      grid-template-columns: 36px minmax(180px, 1fr) minmax(220px, 1.4fr) 110px 72px;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+    }
+    .batch-row.dirty { border-color: var(--brass); background: linear-gradient(90deg, var(--brass-soft), var(--bg-panel) 26%); }
+    .sticky-save-bar {
+      position: sticky;
+      bottom: 14px;
+      margin-top: 18px;
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-frosted);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .source-card {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 370px;
+      width: calc(100vw - 36px);
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      font-size: 13px;
+      font-weight: 600;
+      touch-action: pan-y;
+      user-select: none;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .toast.ok { border-color: rgba(56, 193, 114, 0.5); }
+    .toast.warn { border-color: rgba(226, 163, 54, 0.55); }
+    .toast.err { border-color: rgba(229, 83, 83, 0.6); }
+
+    /* Mobile Bottom Bar & Floating Pill */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 64px;
+      background: var(--bg-frosted);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+      align-items: center;
+      justify-content: space-around;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .mob-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+    }
+    .mob-nav-btn.active { color: var(--text-primary); }
+    .floating-clip-pill {
+      display: none;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 76px;
+      z-index: 45;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      background: var(--ivory);
+      color: var(--ivory-text);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      align-items: center;
+      gap: 8px;
+    }
+    .mob-back-btn { display: none; }
+
+    @media (max-width: 900px) {
+      .nav-tabs, .sidebar-resizer, #sidebarExpandBtn { display: none; }
+      .mobile-nav { display: flex; }
+      .lib-sidebar { width: 100% !important; max-width: none; border-right: none; }
+      .detail-stage {
+        position: fixed;
+        inset: var(--header-h) 0 64px 0;
+        z-index: 25;
+        transform: translateX(100%);
+        transition: transform 0.22s ease;
+      }
+      .detail-stage.mob-open { transform: translateX(0); }
+      .mob-back-btn { display: inline-flex; }
+      .hero { padding: 18px 16px 14px; gap: 14px; }
+      .hero-cover { width: 96px; height: 96px; border-radius: 12px; }
+      .stage-body { padding: 0 14px 104px; }
+      .track-head, .track-row { grid-template-columns: 40px minmax(0, 1fr) 74px; gap: 10px; }
+      .arrange-active .track-head, .arrange-active .track-row { grid-template-columns: 40px minmax(0, 1fr) 124px; }
+      .col-num, .col-album, .col-dur { display: none; }
+      .mob-dur { display: inline; color: var(--text-muted); font-size: 11.5px; }
+      .clip-grid { grid-template-columns: 1fr; }
+      .batch-row { grid-template-columns: 1fr; gap: 8px; }
+      .scroll-page { padding: 16px 14px 128px; }
+      .toast-stack { bottom: 76px; right: 12px; left: 12px; width: auto; max-width: none; }
+      .floating-clip-pill.show { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Demo Mode Banner -->
+    <div id="demoBanner" class="top-banner demo-banner">
+      <span>Demo Mode Active — Sample playlists &amp; saved albums loaded across all 5 sources.</span>
+      <button class="btn btn-sm btn-primary" onclick="exitDemoMode()">Exit Demo Mode</button>
+    </div>
+
+    <!-- Spotify Scope Warning Banner -->
+    <div id="scopeBanner" class="top-banner scope-banner">
+      <span>Your current Spotify login is missing deletion scopes (<code>user-library-modify</code> / <code>user-follow-modify</code>).</span>
+      <button class="btn btn-sm btn-primary" onclick="connectSpotify()">Reconnect Spotify</button>
+    </div>
+
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">CS</div>
+        <span>CrateSync</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button class="nav-tab active" id="tabLibrary" onclick="switchView('library')">Library</button>
+        <button class="nav-tab" id="tabClipboard" onclick="switchView('clipboard')">
+          Clipboard <span id="headerClipBadge" class="badge-count" style="display:none;">0</span>
+        </button>
+        <button class="nav-tab" id="tabImport" onclick="switchView('import')">
+          Import <span id="headerImportBadge" class="badge-count" style="display:none;">0</span>
+        </button>
+        <button class="nav-tab" id="tabBatch" onclick="switchView('batch')">Batch Edit</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="btn btn-sm" onclick="toggleTheme()" id="themeBtn" title="Toggle Light/Dark Theme">Light</button>
+        <button class="btn btn-sm btn-primary" onclick="openSourcesModal()">Sources</button>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <main class="workspace">
+      <!-- ==================== 1. LIBRARY VIEW ==================== -->
+      <section id="viewLibrary" class="view-pane active">
+        <aside id="libSidebar" class="lib-sidebar">
+          <div class="sidebar-top">
+            <div class="sidebar-header-row">
+              <span class="sidebar-title" id="libCountLabel">Library (0)</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="btn btn-sm" id="btnSelectPlaylists" aria-pressed="false" onclick="toggleSelectMode()">Select</button>
+                <button class="btn btn-sm" id="sidebarExpandBtn" title="Expand / Restore Sidebar" onclick="toggleSidebarExpand()">⇔</button>
+              </div>
+            </div>
+
+            <!-- Distinct Library Search Bar -->
+            <div class="search-input-wrap">
+              <input id="libSearch" class="input" placeholder="Search playlists, albums, or songs inside them..." oninput="renderSidebar()" />
+              <button id="libSearchClear" class="search-clear-btn" onclick="clearLibSearch()">✕</button>
+            </div>
+
+            <!-- Search Scope Pills (visible when query is active) -->
+            <div id="searchScopeRow" class="chip-row" style="display:none;">
+              <button class="chip active" id="scopeAll" onclick="setSearchScope('all')">All</button>
+              <button class="chip" id="scopeContainers" onclick="setSearchScope('containers')">Playlists &amp; Albums</button>
+              <button class="chip" id="scopeSongs" onclick="setSearchScope('songs')">Songs Inside</button>
+            </div>
+
+            <div class="chip-row" id="typeChips">
+              <button class="chip active" onclick="setTypeFilter('all', this)">All</button>
+              <button class="chip" onclick="setTypeFilter('pinned', this)">Pinned</button>
+              <button class="chip" onclick="setTypeFilter('playlist', this)">Playlists</button>
+              <button class="chip" onclick="setTypeFilter('album', this)">Albums</button>
+            </div>
+            <div class="chip-row" id="sourceChips"></div>
+          </div>
+
+          <div id="libList" class="lib-list"></div>
+
+          <div id="bulkSidebarBar" class="bulk-sidebar-bar">
+            <span id="bulkSelCount" style="font-size:12px;font-weight:700;">0 selected</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn btn-xs" onclick="bulkPinSelected()">Pin</button>
+              <button class="btn btn-xs" onclick="exportSelectedPlaylistsZip()">Backup ZIP</button>
+              <button class="btn btn-xs btn-danger" onclick="openDeleteModal([...state.selectedUids])">Delete</button>
+            </div>
+          </div>
+        </aside>
+
+        <div id="sidebarResizer" class="sidebar-resizer" title="Drag to resize · Double-click to reset"></div>
+
+        <section id="detailStage" class="detail-stage">
+          <div id="emptyStage" class="empty-stage">
+            <div style="font-size:28px;font-weight:800;letter-spacing:-0.03em;">Archival Hi-Fi Music Studio</div>
+            <p style="color:var(--text-secondary);max-width:460px;font-size:14px;line-height:1.55;">
+              Manage, search across embedded tracks, organize, back up, and transfer playlists &amp; saved albums across Spotify, Apple Music, YouTube Music, YouTube, and Local Files.
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+              <button class="btn btn-primary" onclick="loadDemoLibrary()">Load Multi-Source Demo</button>
+              <button class="btn" onclick="openSourcesModal()">Connect Sources</button>
+            </div>
+          </div>
+
+          <div id="stageContent" style="display:none;">
+            <div class="hero">
+              <div style="width:100%;margin-bottom:-8px;" class="mob-back-btn">
+                <button class="btn btn-sm" onclick="closeMobileDetail()">← Back to Library</button>
+              </div>
+              <div id="heroCover" class="hero-cover"></div>
+              <div class="hero-info">
+                <div class="hero-kicker">
+                  <span id="heroSourceLogo"></span>
+                  <span id="heroTypeLabel">Playlist</span>
+                  <button id="btnYtRecat" class="btn btn-xs" style="display:none;" onclick="toggleYtCategory()">Categorized as: YouTube Music ⇄ YouTube</button>
+                </div>
+                <h1 id="heroTitle" class="hero-title"></h1>
+                <p id="heroDesc" class="hero-desc"></p>
+                <div id="heroMeta" class="hero-meta"></div>
+
+                <div class="hero-actions">
+                  <button class="btn btn-primary" onclick="clipAllActiveTracks()">+ Clip All</button>
+                  <button class="btn" id="btnHeroPin" onclick="togglePinActive()">
+                    <span id="btnHeroPinLabel">Pin</span>
+                  </button>
+                  <button class="btn" id="btnSelectTracks" aria-pressed="false" onclick="toggleSelectTracksMode()">Select Tracks</button>
+                  <button class="btn" id="btnArrangeTracks" aria-pressed="false" onclick="toggleArrangeMode()">Arrange Tracks</button>
+
+                  <div class="dropdown-wrap">
+                    <button class="btn" id="btnActionsMenu" aria-expanded="false" onclick="toggleActionsMenu(event)">Actions ▾</button>
+                    <div id="actionsDropdown" class="dropdown-menu">
+                      <button class="dropdown-item" onclick="closeActionsMenu(); openEditMetaModal();">Edit Details</button>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); toggleArrangeMode();">Arrange Tracks</button>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); clipAllActiveTracks();">Clip All Tracks</button>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); sendActiveToTransferQueue();">Send to Transfer Queue</button>
+                      <div class="dropdown-sep"></div>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); exportActive('csv');">Export CSV</button>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); exportActive('json');">Export JSON</button>
+                      <button class="dropdown-item" onclick="closeActionsMenu(); exportActive('zip');">Export ZIP</button>
+                      <div class="dropdown-sep"></div>
+                      <button class="dropdown-item danger" id="btnDropDelete" onclick="closeActionsMenu(); openDeleteModal([state.activeUid]);">Delete Playlist</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-body">
+              <!-- Arrange Mode Banner -->
+              <div id="arrangeBanner" class="mode-banner">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong style="font-size:13px;color:var(--brass);margin-right:4px;">Arrange Mode</strong>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('title')">Title</button>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('artist')">Artist</button>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('album')">Album</button>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('duration')">Duration</button>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('reverse')">Reverse</button>
+                  <button class="btn btn-xs" onclick="sortWorkingTracks('shuffle')">Shuffle</button>
+                  <button class="btn btn-xs" onclick="dedupeWorkingTracks()">Deduplicate</button>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-sm" onclick="toggleArrangeMode(false)">Cancel</button>
+                  <button class="btn btn-sm btn-primary" onclick="saveArrangedTracks()">Save Order</button>
+                </div>
+              </div>
+
+              <!-- Select Tracks Banner -->
+              <div id="selectTracksBanner" class="mode-banner">
+                <span id="selTracksCount" style="font-size:13px;font-weight:700;">0 tracks selected</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-sm" onclick="selectAllFilteredTracks()">Select All</button>
+                  <button class="btn btn-sm btn-primary" onclick="clipSelectedTracks()">+ Add to Clipboard</button>
+                  <button class="btn btn-sm btn-danger" id="btnRemoveSelectedTracks" onclick="removeSelectedTracks()">Remove Selected (0)</button>
+                </div>
+              </div>
+
+              <!-- Apple Music Copy Helper Banner -->
+              <div id="appleCopyBanner" class="mode-banner">
+                <span style="font-size:13px;">Apple Music restricts in-place track removal/reordering. Save your edited tracklist as a clean new copy instead.</span>
+                <button class="btn btn-sm btn-primary" onclick="saveAppleMusicCopy()">Save as New Arranged Copy</button>
+              </div>
+
+              <!-- In-Playlist Track Search -->
+              <div class="track-search-bar">
+                <div class="search-input-wrap" style="max-width:380px;">
+                  <input id="trackSearchInput" class="input" placeholder="Search songs, artists, albums in this list..." oninput="renderTracklist()" />
+                  <button id="trackSearchClear" class="search-clear-btn" onclick="clearTrackSearch()">✕</button>
+                </div>
+                <span id="trackMatchCounter" class="mono" style="font-size:12px;color:var(--text-muted);"></span>
+              </div>
+
+              <!-- Tracklist -->
+              <div id="trackWrap">
+                <div class="track-head">
+                  <span class="col-num">#</span>
+                  <span></span>
+                  <span>Title</span>
+                  <span class="col-album">Album</span>
+                  <span class="col-dur" style="text-align:right;">Time</span>
+                  <span style="text-align:right;">Actions</span>
+                </div>
+                <div id="trackList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 2. CLIPBOARD VIEW ==================== -->
+      <section id="viewClipboard" class="view-pane">
+        <div class="scroll-page">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+            <div>
+              <h2 style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">Music Clipboard</h2>
+              <p id="clipCountHeading" style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">0 tracks in Clipboard</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="dedupeClipboard()">Deduplicate</button>
+              <button class="btn btn-sm btn-danger" onclick="clearClipboard()">Clear Clipboard</button>
+            </div>
+          </div>
+
+          <div class="clip-grid">
+            <div class="card">
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);">Staged Tracks (Drag or use ↑/↓)</div>
+              <div id="clipTrackList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="seg-tabs">
+                <button class="seg-tab active" id="clipTabAppend" onclick="switchClipActionTab('append')">Append to Existing</button>
+                <button class="seg-tab" id="clipTabCreate" onclick="switchClipActionTab('create')">Create New</button>
+                <button class="seg-tab" id="clipTabExport" onclick="switchClipActionTab('export')">Export</button>
+              </div>
+
+              <!-- Append Pane -->
+              <div id="clipPaneAppend" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="chip-row" id="appendSourceChips"></div>
+                <input id="appendTargetSearch" class="input" placeholder="Search writable playlists..." oninput="renderAppendTargetPicker()" />
+                <div id="appendTargetList" class="target-list"></div>
+
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" id="chkSkipDuplicates" checked onchange="scanAppendDuplicates()" />
+                  Skip duplicate songs automatically
+                </label>
+
+                <div id="appendStatusArea"></div>
+                <button class="btn btn-primary" id="btnAppendExecute" onclick="appendClipboardToPlaylist()">Append to Selected Playlist</button>
+              </div>
+
+              <!-- Create New Pane -->
+              <div id="clipPaneCreate" style="display:none;flex-direction:column;gap:12px;">
+                <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Destination Source</label>
+                <select id="createDestSource" class="select">
+                  <option value="local">Local Files Vault</option>
+                  <option value="spotify">Spotify</option>
+                  <option value="ytmusic">YouTube Music</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="apple">Apple Music</option>
+                </select>
+                <input id="createPlaylistName" class="input" placeholder="New playlist name..." />
+                <textarea id="createPlaylistDesc" class="textarea" rows="2" placeholder="Description (optional)..."></textarea>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+                  <input type="checkbox" id="createPlaylistPublic" checked /> Public playlist
+                </label>
+                <button class="btn btn-primary" onclick="createPlaylistFromClipboard()">Create Playlist from Clipboard</button>
+              </div>
+
+              <!-- Export Pane -->
+              <div id="clipPaneExport" style="display:none;flex-direction:column;gap:10px;">
+                <p style="font-size:13px;color:var(--text-secondary);">Download all tracks currently in your Music Clipboard.</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="btn" onclick="exportClipboard('csv')">Export CSV</button>
+                  <button class="btn" onclick="exportClipboard('json')">Export JSON</button>
+                  <button class="btn" onclick="exportClipboard('m3u8')">Export M3U8</button>
+                  <button class="btn btn-primary" onclick="exportClipboard('txt')">Export TXT</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. IMPORT & TRANSFER VIEW (PART 2) ==================== -->
+      <section id="viewImport" class="view-pane">
+        <div class="scroll-page">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">Bulk Import &amp; Cross-Platform Transfer</h2>
+              <p style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">Drop multiple playlist files or stage playlists from your Library to transfer with Strict 1:1 Match Verification.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="openStageFromLibraryModal()">Stage from My Library</button>
+              <button class="btn btn-sm" id="btnRetryFailedImports" style="display:none;" onclick="runImportQueue(true)">Retry Failed</button>
+              <button class="btn btn-sm btn-primary" id="btnRunImportAll" onclick="runImportQueue(false)">Import All (0)</button>
+            </div>
+          </div>
+
+          <!-- Global Transfer Settings -->
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Default Destination</label>
+                <select id="importDefaultDest" class="select" style="width:auto;padding:7px 12px;" onchange="applyDefaultImportDest()">
+                  <option value="spotify">Spotify</option>
+                  <option value="ytmusic">YouTube Music</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="apple">Apple Music</option>
+                  <option value="local">Local Files Vault</option>
+                </select>
+                <button class="btn btn-xs" onclick="setAllStagedPublic(true)">All Public</button>
+                <button class="btn btn-xs" onclick="setAllStagedPublic(false)">All Private</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:600;">
+                <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+                  <input type="checkbox" id="chkStrictMatch" checked /> Strict 1:1 Match Verification
+                </label>
+                <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+                  <input type="checkbox" id="chkAutoUnmatchedTxt" checked /> Auto-download unmatched .txt
+                </label>
+              </div>
+            </div>
+            <div id="importRateLimitBanner" class="status-box warn" style="display:none;"></div>
+          </div>
+
+          <!-- Dropzone -->
+          <div id="importDropzone" class="dropzone" style="margin-bottom:18px;">
+            <div style="font-size:15px;font-weight:700;">Drop .csv, .json, .m3u, .m3u8, .txt, .xml, or .zip files here</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);">Supports CrateSync ZIP bundles (with playlists_metadata.json) and Apple Music / iTunes XML.</div>
+            <label class="btn btn-sm btn-primary" style="cursor:pointer;margin-top:4px;">
+              Choose Files
+              <input type="file" multiple accept=".csv,.json,.m3u,.m3u8,.txt,.xml,.zip" style="display:none;" onchange="handleImportFiles(event.target.files); event.target.value='';" />
+            </label>
+          </div>
+
+          <!-- Staged Queue -->
+          <div id="importQueueList" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. BATCH METADATA EDITOR (PART 2) ==================== -->
+      <section id="viewBatch" class="view-pane">
+        <div class="scroll-page">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div>
+              <h2 style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">Batch Metadata Editor</h2>
+              <p style="font-size:13.5px;color:var(--text-secondary);margin-top:2px;">Edit names, descriptions, and public/private visibility across all owned playlists inline.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input id="batchSearch" class="input" style="width:220px;" placeholder="Filter owned playlists..." oninput="renderBatchEditor()" />
+              <select id="batchSourceFilter" class="select" style="width:auto;" onchange="renderBatchEditor()">
+                <option value="all">All Sources</option>
+                <option value="spotify">Spotify</option>
+                <option value="ytmusic">YouTube Music</option>
+                <option value="youtube">YouTube</option>
+                <option value="apple">Apple Music</option>
+                <option value="local">Local Vault</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="batchEditorList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+          <div id="batchStickyBar" class="sticky-save-bar" style="display:none;">
+            <span id="batchDirtyLabel" style="font-size:13.5px;font-weight:700;color:var(--brass);">0 unsaved changes</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" onclick="resetAllBatchDrafts()">Reset All</button>
+              <button class="btn btn-sm btn-primary" id="btnBatchSaveAll" onclick="saveAllBatchChanges()">Save All Changes (0)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Floating Clipboard Pill -->
+    <button id="floatingClipPill" class="floating-clip-pill" onclick="switchView('clipboard')">
+      <span>Clipboard</span>
+      <span id="floatingClipCount" class="badge-count">0</span>
+    </button>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+      <button class="mob-nav-btn active" id="mobTabLibrary" onclick="switchView('library')"><span>Library</span></button>
+      <button class="mob-nav-btn" id="mobTabClipboard" onclick="switchView('clipboard')"><span>Clipboard</span></button>
+      <button class="mob-nav-btn" id="mobTabImport" onclick="switchView('import')"><span>Import</span></button>
+      <button class="mob-nav-btn" id="mobTabBatch" onclick="switchView('batch')"><span>Batch</span></button>
+      <button class="mob-nav-btn" onclick="openSourcesModal()"><span>Sources</span></button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Sources & Configure-Once Modal -->
+  <div id="sourcesModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('sourcesModal')">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:19px;font-weight:800;">Music Sources &amp; Configure-Once</h3>
+        <button class="btn btn-sm" onclick="closeModal('sourcesModal')">✕</button>
+      </div>
+
+      <!-- Demo Card -->
+      <div class="source-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="font-weight:700;">Multi-Source Demo Library (All 5 Sources)</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-primary" onclick="loadDemoLibrary(); closeModal('sourcesModal');">Load Demo</button>
+            <button class="btn btn-sm btn-danger" onclick="exitDemoMode()">Exit Demo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spotify -->
+      <div class="source-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:700;" id="srcHeadSpotify"></div>
+          <span id="spotifyStatus" class="mono" style="font-size:11.5px;color:var(--text-muted);">Not connected</span>
+        </div>
+        <input id="cfgSpotifyClientId" class="input mono" placeholder="Spotify Client ID" />
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="spotifyRedirectUri" class="input mono" readonly style="font-size:11.5px;" />
+          <button class="btn btn-sm" onclick="copyField('spotifyRedirectUri')">Copy URI</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary" onclick="connectSpotify()">Continue with Spotify</button>
+          <button class="btn btn-sm" onclick="disconnectSource('spotify')">Disconnect</button>
+        </div>
+      </div>
+
+      <!-- YouTube / YouTube Music -->
+      <div class="source-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:700;" id="srcHeadYoutube"></div>
+          <span id="ytStatus" class="mono" style="font-size:11.5px;color:var(--text-muted);">Not connected</span>
+        </div>
+        <input id="cfgGoogleClientId" class="input mono" placeholder="Google Web Application Client ID" />
+        <div style="font-size:11.5px;color:var(--text-secondary);">
+          <strong>Authorized JavaScript Origin</strong> (no trailing slash/path):
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="googleOriginUri" class="input mono" readonly style="font-size:11.5px;" />
+          <button class="btn btn-sm" onclick="copyField('googleOriginUri')">Copy Origin</button>
+        </div>
+        <details style="font-size:11.5px;color:var(--text-muted);">
+          <summary style="cursor:pointer;font-weight:700;color:var(--brass);">Fixing Error 401: invalid_client / no registered origin</summary>
+          <ul style="margin:6px 0 0 18px;line-height:1.5;">
+            <li>Open Google Cloud Console → APIs &amp; Services → Credentials → your OAuth 2.0 Web Client.</li>
+            <li>Paste the exact <strong>Origin</strong> above into <em>Authorized JavaScript origins</em> (never include <code>/cratesync.html</code> or a trailing <code>/</code>).</li>
+            <li>Do not open from <code>file://</code> — host on HTTPS (GitHub Pages / Netlify) or <code>http://127.0.0.1:8000</code>.</li>
+          </ul>
+        </details>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary" onclick="connectGoogle()">Continue with Google</button>
+          <button class="btn btn-sm" onclick="disconnectSource('youtube')">Disconnect</button>
+        </div>
+      </div>
+
+      <!-- Apple Music -->
+      <div class="source-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:700;" id="srcHeadApple"></div>
+          <span id="appleStatus" class="mono" style="font-size:11.5px;color:var(--text-muted);">Not connected</span>
+        </div>
+        <input id="cfgAppleDevToken" class="input mono" placeholder="Apple Music Developer Token (JWT)" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary" onclick="connectAppleMusic()">Continue with Apple Music</button>
+          <button class="btn btn-sm" onclick="disconnectSource('apple')">Disconnect</button>
+        </div>
+      </div>
+
+      <!-- Configure-Once Export -->
+      <div class="source-card">
+        <div style="font-weight:700;">Configure Once — Use on Every Device</div>
+        <p style="font-size:12px;color:var(--text-secondary);">Embed your non-secret Client IDs directly into a portable <code>index.html</code> or copy a one-tap phone setup link.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-brass" onclick="downloadPreConfiguredHtml()">Download Pre-Configured index.html</button>
+          <button class="btn btn-sm" onclick="copyPhoneSetupLink()">Copy Phone Setup Link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Metadata Modal -->
+  <div id="editMetaModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('editMetaModal')">
+    <div class="modal-box" style="max-width:440px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:18px;font-weight:800;">Edit Playlist Details</h3>
+        <button class="btn btn-sm" onclick="closeModal('editMetaModal')">✕</button>
+      </div>
+      <input id="editMetaName" class="input" placeholder="Playlist name" />
+      <textarea id="editMetaDesc" class="textarea" rows="3" placeholder="Description"></textarea>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+        <input type="checkbox" id="editMetaPublic" /> Public playlist
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-sm" onclick="closeModal('editMetaModal')">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="saveEditedMeta()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal (with Backup ZIP) -->
+  <div id="deleteModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('deleteModal')">
+    <div class="modal-box" style="max-width:460px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:18px;font-weight:800;">Delete Playlist(s)?</h3>
+        <button class="btn btn-sm" onclick="closeModal('deleteModal')">✕</button>
+      </div>
+      <p id="deleteModalMsg" style="font-size:13.5px;color:var(--text-secondary);"></p>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-brass" onclick="backupPendingDeletesZip()">Download Backup ZIP First</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" onclick="closeModal('deleteModal')">Cancel</button>
+          <button class="btn btn-sm btn-danger" onclick="confirmPendingDeletes()">Delete Permanently</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage From My Library Modal -->
+  <div id="stageLibModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('stageLibModal')">
+    <div class="modal-box" style="max-width:520px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:18px;font-weight:800;">Stage from My Library</h3>
+        <button class="btn btn-sm" onclick="closeModal('stageLibModal')">✕</button>
+      </div>
+      <div id="stageLibList" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-sm" onclick="closeModal('stageLibModal')">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="confirmStageFromLibrary()">Add to Transfer Queue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unmatched Tracks Report Modal -->
+  <div id="unmatchedModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('unmatchedModal')">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:19px;font-weight:800;">Unmatched Tracks Report (Strict 1:1)</h3>
+        <button class="btn btn-sm" onclick="closeModal('unmatchedModal')">✕</button>
+      </div>
+      <div id="unmatchedSummary" class="status-box warn"></div>
+      <div id="unmatchedList" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="btn btn-sm" onclick="copyUnmatchedList()">Copy List</button>
+        <button class="btn btn-sm btn-brass" onclick="sendUnmatchedToClipboard()">Send All Unmatched to Clipboard</button>
+        <button class="btn btn-sm btn-primary" onclick="downloadUnmatchedTxt()">Download .txt Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       0. PRE-CONFIGURED DEFAULTS (Used by Download Pre-Configured index.html)
+       ========================================================================== */
+    const PRECONFIG = /*__CRATESYNC_PRECONFIG__*/ { spotifyClientId: '', googleClientId: '', appleDevToken: '' } /*__END_PRECONFIG__*/;
+
+    /* ==========================================================================
+       1. STATE & CONSTANTS
+       ========================================================================== */
+    const STORAGE = {
+      THEME: 'cs_theme_v2',
+      SIDEBAR_W: 'cs_sidebar_w_v2',
+      PINS: 'cs_pins_v2',
+      CLIPBOARD: 'cs_clipboard_v2',
+      LOCAL_VAULT: 'cs_local_vault_v2',
+      YT_CAT: 'cs_yt_cat_v2',
+      CFG: 'cs_cfg_v2',
+      SP_TOKEN: 'cs_sp_token_v2',
+      SP_SCOPES: 'cs_sp_scopes_v2'
+    };
+
+    const state = {
+      view: 'library',
+      items: [],
+      tracksCache: {},
+      activeUid: null,
+      typeFilter: 'all',
+      sourceFilter: 'all',
+      searchScope: 'all', // all | containers | songs
+      indexing: { active: false, stop: false, done: 0, total: 0 },
+      pinnedUids: new Set(JSON.parse(localStorage.getItem(STORAGE.PINS) || '[]')),
+      ytOverrides: JSON.parse(localStorage.getItem(STORAGE.YT_CAT) || '{}'),
+      selectMode: false,
+      selectedUids: new Set(),
+      selectTracksMode: false,
+      selectedTrackKeys: new Set(),
+      arrangeMode: false,
+      workingTracks: [],
+      dragTrackIdx: null,
+      clipboard: JSON.parse(localStorage.getItem(STORAGE.CLIPBOARD) || '[]'),
+      dragClipIdx: null,
+      clipActionTab: 'append',
+      appendSourceFilter: 'all',
+      appendTargetUid: null,
+      lastAppendResult: null,
+      importQueue: [],
+      stageLibSelected: new Set(),
+      pendingDeleteUids: [],
+      batchDrafts: {},
+      lastUnmatchedReport: { matched: 0, unmatched: [] },
+      demoActive: false,
+      auth: {
+        spotify: { token: null, userId: null },
+        youtube: { token: null },
+        apple: { instance: null, connected: false }
+      }
+    };
+
+    /* ==========================================================================
+       2. BRAND LOGOS, SAFE COVER FALLBACK & FORMATTERS
+       ========================================================================== */
+    function getSourceLogoSVG(source, size = 14) {
+      if (source === 'spotify') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="Spotify"><circle cx="12" cy="12" r="11" fill="#1DB954"/><path d="M17.2 10.6c-3.1-1.8-8.2-2-11.2-1.1-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 3.4-1 9-.8 12.6 1.3.4.3.6.8.3 1.2-.2.4-.8.5-1.2.3zm-.9 2.9c-.2.4-.7.5-1.1.3-2.6-1.6-6.6-2.1-9.6-1.1-.4.1-.9-.1-1-.5-.1-.4.1-.9.5-1 3.5-1.1 7.9-.6 10.9 1.2.4.2.5.7.3 1.1zm-1 2.8c-.2.3-.6.4-.9.2-2.2-1.4-5-1.7-8.3-.9-.3.1-.7-.1-.8-.5-.1-.3.1-.7.5-.8 3.6-.8 6.7-.5 9.2 1.1.3.2.4.6.3.9z" fill="#0C0C0E"/></svg>`;
+      }
+      if (source === 'apple') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="Apple Music"><rect x="1" y="1" width="22" height="22" rx="6" fill="#FA243C"/><path d="M16.8 6.2v8.4c0 1.4-1.1 2.4-2.5 2.4-1.1 0-2-.7-2-1.8 0-1.1.9-1.9 2.2-1.9.4 0 .8.1 1.1.2V9.2l-5.2 1.1v5.9c0 1.4-1.1 2.4-2.5 2.4-1.1 0-2-.7-2-1.8 0-1.1.9-1.9 2.2-1.9.4 0 .8.1 1.1.2V7.8c0-.5.3-.9.8-1l6-1.3c.5-.1.8.2.8.7z" fill="#FFF"/></svg>`;
+      }
+      if (source === 'ytmusic') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="YouTube Music"><circle cx="12" cy="12" r="11" fill="#FF0033"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#FFF" stroke-width="1.6"/><polygon points="10.2,8.8 15.8,12 10.2,15.2" fill="#FFF"/></svg>`;
+      }
+      if (source === 'youtube') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="YouTube"><rect x="1.5" y="4.5" width="21" height="15" rx="4.2" fill="#FF0000"/><polygon points="10,8.5 16,12 10,15.5" fill="#FFF"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="Local Files"><rect x="2" y="3" width="20" height="18" rx="4" fill="#D69E5C"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#0C0C0E" stroke-width="2"/><circle cx="12" cy="12" r="1.4" fill="#0C0C0E"/></svg>`;
+    }
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function highlightMatch(text, q) {
+      const safe = escHtml(text || '');
+      if (!q) return safe;
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark>$1</mark>');
+    }
+
+    function createCoverPlaceholderEl(name, source) {
+      const pal = {
+        spotify: ['#122419', '#1DB954'],
+        apple: ['#291418', '#FA243C'],
+        ytmusic: ['#2A1418', '#FF0033'],
+        youtube: ['#2A1418', '#FF0000'],
+        local: ['#241E15', '#D69E5C']
+      };
+      const [bg, fg] = pal[source] || ['#1A1A1F', '#D69E5C'];
+      const div = document.createElement('div');
+      div.style.cssText = `width:100%;height:100%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;letter-spacing:-0.03em;`;
+      div.textContent = (name || 'CS').trim().slice(0, 2).toUpperCase();
+      return div;
+    }
+
+    function handleCoverImgError(img) {
+      const parent = img?.parentElement;
+      if (!parent) return;
+      parent.replaceChildren(createCoverPlaceholderEl(img.dataset.name || '', img.dataset.source || 'local'));
+    }
+
+    function renderCoverHtml(item) {
+      if (item?.coverUrl) {
+        return `<img src="${escHtml(item.coverUrl)}" alt="" data-name="${escHtml(item.name || '')}" data-source="${escHtml(item.source || 'local')}" onerror="handleCoverImgError(this)" />`;
+      }
+      return createCoverPlaceholderEl(item?.name || '', item?.source || 'local').outerHTML;
+    }
+
+    function fmtMs(ms) {
+      if (!ms || isNaN(ms) || ms <= 0) return '—';
+      const s = Math.floor(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function fmtTotalDuration(ms) {
+      if (!ms || isNaN(ms) || ms <= 0) return '';
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs} hr ${mins} min`;
+      if (mins > 0) return `${mins} min ${secs} sec`;
+      return `${secs} sec`;
+    }
+    function fmtCompactDuration(ms) {
+      if (!ms || isNaN(ms) || ms <= 0) return '';
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m`;
+      if (mins > 0) return `${mins}m ${secs}s`;
+      return `${secs}s`;
+    }
+    function calcTracksDurationMs(tracks) {
+      return (tracks || []).reduce((sum, t) => sum + (Number(t?.durationMs) || 0), 0);
+    }
+    function getItemDurationMs(item) {
+      if (!item) return 0;
+      const cached = state.tracksCache[item.uid];
+      if (cached && cached.length) return calcTracksDurationMs(cached);
+      return Number(item.durationMs) || 0;
+    }
+    function parseIsoDurationMs(iso) {
+      const m = String(iso || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+      if (!m) return 0;
+      return ((Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0)) * 1000;
+    }
+
+    function normStr(s) {
+      return String(s || '').toLowerCase().replace(/\([^)]*remaster[^)]*\)|\[[^\]]*\]/gi, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function normalizeTrackKey(t) {
+      if (t.isrc) return `isrc:${String(t.isrc).toLowerCase().trim()}`;
+      if (t.uri) return `uri:${String(t.uri).toLowerCase().trim()}`;
+      if (t.youtubeVideoId) return `yt:${t.youtubeVideoId}`;
+      return `ta:${normStr(t.title)}::${normStr(t.artist)}`;
+    }
+    function songGroupKey(t) {
+      return `${normStr(t.title)}::${normStr((t.artist || '').split(/[;,]/)[0])}`;
+    }
+
+    /* ==========================================================================
+       3. CRASH-PROOF SWIPEABLE TOASTS
+       ========================================================================== */
+    function dismissToast(div, dir = 1, immediate = false) {
+      if (!div) return;
+      if (immediate) { div.remove(); return; }
+      if (div.dataset.closing === '1') return;
+      div.dataset.closing = '1';
+      if (div._timer) clearTimeout(div._timer);
+      div.style.opacity = '0';
+      div.style.transform = `translateX(${dir * 110}px)`;
+      setTimeout(() => div.remove(), 190);
+    }
+
+    function showToast(msg, kind = 'info') {
+      const stack = document.getElementById('toastStack');
+      if (!stack) return;
+      const children = Array.from(stack.children);
+      let activeCount = 0;
+      for (let i = 0; i < children.length; i++) {
+        if (children[i].dataset.closing !== '1') activeCount++;
+      }
+      if (activeCount >= 3) {
+        for (let i = 0; i < children.length && activeCount >= 3; i++) {
+          if (children[i].dataset.closing !== '1') {
+            dismissToast(children[i], 1, false);
+            activeCount--;
+          }
+        }
+      }
+      if (stack.children.length > 4) {
+        const overflow = Array.from(stack.children);
+        for (let i = 0; i < overflow.length - 4; i++) overflow[i].remove();
+      }
+
+      const div = document.createElement('div');
+      div.className = `toast ${kind}`;
+      const span = document.createElement('span');
+      span.textContent = msg;
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'icon-subtle';
+      closeBtn.textContent = '✕';
+      closeBtn.setAttribute('aria-label', 'Dismiss notification');
+      closeBtn.onclick = () => dismissToast(div, 1);
+      div.append(span, closeBtn);
+
+      let startX = null, dx = 0;
+      div.addEventListener('pointerdown', e => {
+        if (e.target === closeBtn) return;
+        startX = e.clientX; dx = 0; div.style.transition = 'none';
+      });
+      div.addEventListener('pointermove', e => {
+        if (startX === null) return;
+        dx = e.clientX - startX;
+        div.style.transform = `translateX(${dx}px)`;
+        div.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 160));
+      });
+      div.addEventListener('pointerup', () => {
+        if (startX === null) return;
+        startX = null;
+        div.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+        if (Math.abs(dx) > 65) dismissToast(div, dx >= 0 ? 1 : -1);
+        else { div.style.transform = ''; div.style.opacity = '1'; }
+      });
+
+      stack.appendChild(div);
+      const ms = (kind === 'warn' || kind === 'err') ? 2800 : 2100;
+      div._timer = setTimeout(() => dismissToast(div, 1), ms);
+    }
+
+    /* ==========================================================================
+       4. MULTI-SOURCE DEMO LIBRARY & LOCAL VAULT
+       ========================================================================== */
+    function loadDemoLibrary() {
+      const demoItems = [
+        {
+          uid: 'demo:spotify:yacht', id: 'sp_yacht', source: 'spotify', type: 'playlist', isDemo: true, isOwned: true, isPublic: true,
+          name: 'Do It Again — Steely Dan', description: 'Yacht Rock and Jazz-Inflected Westcoast Studio Classics',
+          owner: 'Demo Studio', coverUrl: '',
+          tracks: [
+            { title: 'Do It Again', artist: 'Steely Dan', album: 'Can\'t Buy a Thrill', durationMs: 356000, isrc: 'USMC17200001', uri: 'spotify:track:d_doitagain', source: 'spotify' },
+            { title: 'Deacon Blues', artist: 'Steely Dan', album: 'Aja', durationMs: 457000, isrc: 'USMC17700003', uri: 'spotify:track:d_deacon', source: 'spotify' },
+            { title: 'Aja', artist: 'Steely Dan', album: 'Aja', durationMs: 479000, isrc: 'USMC17700002', uri: 'spotify:track:d_aja', source: 'spotify' },
+            { title: 'Lowdown', artist: 'Boz Scaggs', album: 'Silk Degrees', durationMs: 318000, isrc: 'USSM17600001', uri: 'spotify:track:d_lowdown', source: 'spotify' },
+            { title: 'The Lady Wants to Know', artist: 'Michael Franks', album: 'Sleeping Gypsy', durationMs: 285000, isrc: 'USWB17700001', uri: 'spotify:track:d_ladywants', source: 'spotify' }
+          ]
+        },
+        {
+          uid: 'demo:spotify:alb_aja', id: 'sp_alb_aja', source: 'spotify', type: 'album', isDemo: true, isOwned: false, isPublic: true,
+          name: 'Aja', description: 'Saved Album · Steely Dan (1977)', owner: 'Steely Dan', coverUrl: '',
+          tracks: [
+            { title: 'Black Cow', artist: 'Steely Dan', album: 'Aja', durationMs: 310000, isrc: 'USMC17700001', uri: 'spotify:track:d_blackcow', source: 'spotify' },
+            { title: 'Aja', artist: 'Steely Dan', album: 'Aja', durationMs: 479000, isrc: 'USMC17700002', uri: 'spotify:track:d_aja', source: 'spotify' },
+            { title: 'Deacon Blues', artist: 'Steely Dan', album: 'Aja', durationMs: 457000, isrc: 'USMC17700003', uri: 'spotify:track:d_deacon', source: 'spotify' },
+            { title: 'Peg', artist: 'Steely Dan', album: 'Aja', durationMs: 237000, isrc: 'USMC17700004', uri: 'spotify:track:d_peg', source: 'spotify' }
+          ]
+        },
+        {
+          uid: 'demo:spotify:alb_wgo', id: 'sp_alb_wgo', source: 'spotify', type: 'album', isDemo: true, isOwned: false, isPublic: true,
+          name: 'What\'s Going On', description: 'Saved Album · Marvin Gaye (1971)', owner: 'Marvin Gaye', coverUrl: '',
+          tracks: [
+            { title: 'What\'s Going On', artist: 'Marvin Gaye', album: 'What\'s Going On', durationMs: 233000, isrc: 'USMO17100001', uri: 'spotify:track:d_wgo', source: 'spotify' },
+            { title: 'Mercy Mercy Me (The Ecology)', artist: 'Marvin Gaye', album: 'What\'s Going On', durationMs: 194000, isrc: 'USMO17100006', uri: 'spotify:track:d_mercy', source: 'spotify' },
+            { title: 'Inner City Blues', artist: 'Marvin Gaye', album: 'What\'s Going On', durationMs: 326000, isrc: 'USMO17100009', uri: 'spotify:track:d_innercity', source: 'spotify' }
+          ]
+        },
+        {
+          uid: 'demo:apple:quiet', id: 'ap_quiet', source: 'apple', type: 'playlist', isDemo: true, isOwned: true, isPublic: false,
+          name: 'Quiet Storm & Torch Jazz', description: 'Late night vocal jazz, soul ballads & velvet piano',
+          owner: 'Apple Music', coverUrl: '',
+          tracks: [
+            { title: 'Almost Blue', artist: 'Chet Baker', album: 'Chet Baker in Tokyo', durationMs: 472000, isrc: 'USAP18700001', source: 'apple' },
+            { title: 'The First Time Ever I Saw Your Face', artist: 'Roberta Flack', album: 'First Take', durationMs: 322000, isrc: 'USAT26900001', source: 'apple' },
+            { title: 'Sweet Love', artist: 'Anita Baker', album: 'Rapture', durationMs: 266000, isrc: 'USEE18600001', source: 'apple' },
+            { title: 'Misty', artist: 'Ella Fitzgerald', album: 'Ella in Berlin', durationMs: 174000, isrc: 'USVR16000001', source: 'apple' },
+            { title: 'When Sunny Gets Blue', artist: 'Frank Sinatra', album: 'No One Cares', durationMs: 170000, isrc: 'USCA25900001', source: 'apple' }
+          ]
+        },
+        {
+          uid: 'demo:ytmusic:guitars', id: 'ytm_guitars', source: 'ytmusic', type: 'playlist', isDemo: true, isOwned: true, isPublic: true,
+          name: 'Guitar Storytellers & Prog', description: 'Dire Straits, Pink Floyd & melodic studio guitar epics',
+          owner: 'YouTube Music', coverUrl: '',
+          tracks: [
+            { title: 'Romeo and Juliet', artist: 'Dire Straits', album: 'Making Movies', durationMs: 361000, isrc: 'GBF088000002', youtubeVideoId: 'yt_romeo', playlistItemId: 'pi_1', source: 'ytmusic' },
+            { title: 'Sultans of Swing', artist: 'Dire Straits', album: 'Dire Straits', durationMs: 348000, isrc: 'GBF087800006', youtubeVideoId: 'yt_sultans', playlistItemId: 'pi_2', source: 'ytmusic' },
+            { title: 'Time', artist: 'Pink Floyd', album: 'The Dark Side of the Moon', durationMs: 413000, isrc: 'GBN9Y1100079', youtubeVideoId: 'yt_time', playlistItemId: 'pi_3', source: 'ytmusic' },
+            { title: 'Wish You Were Here', artist: 'Pink Floyd', album: 'Wish You Were Here', durationMs: 334000, isrc: 'GBN9Y1100084', youtubeVideoId: 'yt_wywh', playlistItemId: 'pi_4', source: 'ytmusic' }
+          ]
+        },
+        {
+          uid: 'demo:youtube:live', id: 'yt_live', source: 'youtube', type: 'playlist', isDemo: true, isOwned: true, isPublic: true,
+          name: 'Rare Live & Vinyl Rips', description: 'Unlisted live bootlegs & vinyl rips only on YouTube',
+          owner: 'YouTube', coverUrl: '',
+          tracks: [
+            { title: 'Sultans of Swing', artist: 'Dire Straits', album: 'Alchemy Live 1983', durationMs: 645000, youtubeVideoId: 'yt_sultans_live', playlistItemId: 'pi_5', source: 'youtube' },
+            { title: 'Tokyo Midnight Vinyl Bootleg (1982 Rare)', artist: 'Unknown Studio Session', album: 'Private Press', durationMs: 382000, youtubeVideoId: 'yt_rare_bootleg', playlistItemId: 'pi_6', source: 'youtube' }
+          ]
+        },
+        {
+          uid: 'demo:local:americana', id: 'loc_americana', source: 'local', type: 'playlist', isDemo: true, isOwned: true, isPublic: false,
+          name: 'Midnight Honky Tonk & Soul', description: 'Offline Local Archive Crate',
+          owner: 'Local Vault', coverUrl: '',
+          tracks: [
+            { title: 'Walkin\' After Midnight', artist: 'Patsy Cline', album: 'Patsy Cline', durationMs: 155000, isrc: 'USMC15700001', source: 'local' },
+            { title: 'Lowdown', artist: 'Boz Scaggs', album: 'Silk Degrees', durationMs: 318000, isrc: 'USSM17600001', source: 'local' },
+            { title: 'Almost Blue', artist: 'Chet Baker', album: 'Chet Baker in Tokyo', durationMs: 472000, isrc: 'USAP18700001', source: 'local' }
+          ]
+        }
+      ];
+
+      state.items = state.items.filter(i => !i.isDemo);
+      for (const d of demoItems) {
+        const tracks = d.tracks;
+        delete d.tracks;
+        d.trackCount = tracks.length;
+        d.durationMs = calcTracksDurationMs(tracks);
+        state.items.push(d);
+        state.tracksCache[d.uid] = tracks;
+      }
+      state.demoActive = true;
+      document.getElementById('demoBanner').classList.add('show');
+      renderSidebar();
+      renderBatchEditor();
+      if (!state.activeUid) openItem(demoItems[0].uid, false);
+      showToast('Multi-Source Demo Library loaded', 'ok');
+    }
+
+    function exitDemoMode() {
+      state.demoActive = false;
+      document.getElementById('demoBanner').classList.remove('show');
+      const demoUids = new Set(state.items.filter(i => i.isDemo).map(i => i.uid));
+      state.items = state.items.filter(i => !i.isDemo);
+      for (const uid of demoUids) delete state.tracksCache[uid];
+      if (demoUids.has(state.activeUid)) {
+        state.activeUid = null;
+        document.getElementById('stageContent').style.display = 'none';
+        document.getElementById('emptyStage').style.display = 'flex';
+      }
+      renderSidebar();
+      renderClipboardView();
+      renderBatchEditor();
+      showToast('Exited Demo Mode', 'info');
+    }
+
+    function loadLocalVault() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE.LOCAL_VAULT) || '[]');
+        for (const entry of saved) {
+          const tracks = entry.tracks || [];
+          const item = {
+            uid: entry.uid, id: entry.id, source: 'local', type: 'playlist',
+            name: entry.name, description: entry.description || '', owner: 'Local Vault',
+            isOwned: true, isPublic: false, trackCount: tracks.length,
+            durationMs: calcTracksDurationMs(tracks), coverUrl: ''
+          };
+          state.items = state.items.filter(i => i.uid !== item.uid);
+          state.items.push(item);
+          state.tracksCache[item.uid] = tracks;
+        }
+      } catch {}
+    }
+
+    function saveLocalVault() {
+      try {
+        const locals = state.items.filter(i => i.source === 'local' && !i.isDemo).map(i => ({
+          uid: i.uid, id: i.id, name: i.name, description: i.description,
+          tracks: state.tracksCache[i.uid] || []
+        }));
+        localStorage.setItem(STORAGE.LOCAL_VAULT, JSON.stringify(locals));
+      } catch {}
+    }
+
+    /* ==========================================================================
+       5. API CONNECTIONS & CONFIGURE-ONCE
+       ========================================================================== */
+    function loadSavedConfig() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE.CFG) || '{}');
+      const merged = {
+        spotifyClientId: saved.spotifyClientId || PRECONFIG.spotifyClientId || '',
+        googleClientId: saved.googleClientId || PRECONFIG.googleClientId || '',
+        appleDevToken: saved.appleDevToken || PRECONFIG.appleDevToken || ''
+      };
+      document.getElementById('cfgSpotifyClientId').value = merged.spotifyClientId;
+      document.getElementById('cfgGoogleClientId').value = merged.googleClientId;
+      document.getElementById('cfgAppleDevToken').value = merged.appleDevToken;
+      document.getElementById('spotifyRedirectUri').value = window.location.origin + window.location.pathname;
+      document.getElementById('googleOriginUri').value = window.location.origin;
+      return merged;
+    }
+
+    function saveConfig() {
+      const cfg = {
+        spotifyClientId: document.getElementById('cfgSpotifyClientId').value.trim(),
+        googleClientId: document.getElementById('cfgGoogleClientId').value.trim(),
+        appleDevToken: document.getElementById('cfgAppleDevToken').value.trim()
+      };
+      localStorage.setItem(STORAGE.CFG, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function applyPhoneSetupHash() {
+      if (!window.location.hash.startsWith('#setup=')) return;
+      try {
+        const raw = atob(window.location.hash.slice(7));
+        const parsed = JSON.parse(raw);
+        localStorage.setItem(STORAGE.CFG, JSON.stringify(parsed));
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+        showToast('Applied device setup configuration', 'ok');
+      } catch {}
+    }
+
+    function copyPhoneSetupLink() {
+      const cfg = saveConfig();
+      const url = `${window.location.origin}${window.location.pathname}#setup=${btoa(JSON.stringify(cfg))}`;
+      const ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showToast('Phone Setup Link copied to clipboard', 'ok');
+    }
+
+    function downloadPreConfiguredHtml() {
+      const cfg = saveConfig();
+      const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const injected = docHtml.replace(
+        /\/\*__CRATESYNC_PRECONFIG__\*\/[\s\S]*?\/\*__END_PRECONFIG__\*\//,
+        `/*__CRATESYNC_PRECONFIG__*/ ${JSON.stringify(cfg)} /*__END_PRECONFIG__*/`
+      );
+      triggerDownload('index.html', injected, 'text/html;charset=utf-8');
+      showToast('Downloaded pre-configured index.html', 'ok');
+    }
+
+    async function sha256(plain) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(plain)); }
+    function b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_'); }
+
+    async function connectSpotify() {
+      const cfg = saveConfig();
+      if (!cfg.spotifyClientId) return showToast('Enter your Spotify Client ID first', 'warn');
+      const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+      const challenge = b64url(await sha256(verifier));
+      sessionStorage.setItem('sp_pkce_verifier', verifier);
+      const scopes = [
+        'playlist-read-private', 'playlist-read-collaborative',
+        'playlist-modify-public', 'playlist-modify-private',
+        'user-library-read', 'user-library-modify', 'user-follow-modify'
+      ].join(' ');
+      const params = new URLSearchParams({
+        client_id: cfg.spotifyClientId, response_type: 'code',
+        redirect_uri: window.location.origin + window.location.pathname,
+        code_challenge_method: 'S256', code_challenge: challenge, scope: scopes
+      });
+      window.location.href = `https://accounts.spotify.com/authorize?${params}`;
+    }
+
+    async function handleSpotifyCallback() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      if (!code) {
+        const tok = sessionStorage.getItem(STORAGE.SP_TOKEN);
+        if (tok) {
+          state.auth.spotify.token = tok;
+          checkSpotifyScopes(sessionStorage.getItem(STORAGE.SP_SCOPES) || '');
+          await fetchSpotifyLibrary();
+        }
+        return;
+      }
+      const cfg = loadSavedConfig();
+      const verifier = sessionStorage.getItem('sp_pkce_verifier');
+      if (!cfg.spotifyClientId || !verifier) return;
+      try {
+        const res = await fetch('https://accounts.spotify.com/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: cfg.spotifyClientId, grant_type: 'authorization_code', code,
+            redirect_uri: window.location.origin + window.location.pathname, code_verifier: verifier
+          })
+        });
+        const data = await res.json();
+        if (data.access_token) {
+          state.auth.spotify.token = data.access_token;
+          sessionStorage.setItem(STORAGE.SP_TOKEN, data.access_token);
+          sessionStorage.setItem(STORAGE.SP_SCOPES, data.scope || '');
+          checkSpotifyScopes(data.scope || '');
+          window.history.replaceState({}, document.title, window.location.pathname);
+          await fetchSpotifyLibrary();
+          showToast('Connected to Spotify', 'ok');
+        }
+      } catch (e) { showToast('Spotify login failed: ' + e.message, 'err'); }
+    }
+
+    function checkSpotifyScopes(scopeStr) {
+      if (!scopeStr) return;
+      const missing = !scopeStr.includes('user-library-modify') || !scopeStr.includes('user-follow-modify');
+      document.getElementById('scopeBanner').classList.toggle('show', missing);
+    }
+
+    async function spotifyFetch(url, opts = {}) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: { Authorization: `Bearer ${state.auth.spotify.token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+        });
+        if (res.status === 429) {
+          const waitSec = Math.min(15, Number(res.headers.get('Retry-After')) || 3);
+          const banner = document.getElementById('importRateLimitBanner');
+          if (banner) { banner.style.display = 'block'; banner.textContent = `Spotify rate limit hit — retrying in ${waitSec}s...`; }
+          await new Promise(r => setTimeout(r, waitSec * 1000));
+          if (banner) banner.style.display = 'none';
+          continue;
+        }
+        if (res.status === 204) return null;
+        const text = await res.text();
+        if (!res.ok) throw new Error(`Spotify ${res.status}: ${text.slice(0, 140)}`);
+        return text ? JSON.parse(text) : null;
+      }
+      throw new Error('Spotify rate limit exceeded');
+    }
+
+    async function fetchSpotifyLibrary() {
+      const me = await spotifyFetch('https://api.spotify.com/v1/me');
+      state.auth.spotify.userId = me?.id || null;
+      document.getElementById('spotifyStatus').textContent = `Connected (${me?.display_name || 'User'})`;
+      const list = [];
+      let next = 'https://api.spotify.com/v1/me/playlists?limit=50';
+      while (next) {
+        const d = await spotifyFetch(next);
+        for (const p of (d?.items || [])) {
+          if (!p) continue;
+          list.push({
+            uid: `spotify:playlist:${p.id}`, id: p.id, source: 'spotify', type: 'playlist',
+            name: p.name || 'Untitled', description: p.description || '',
+            owner: p.owner?.display_name || p.owner?.id || 'Spotify',
+            isOwned: (p.owner?.id || '').toLowerCase() === (state.auth.spotify.userId || '').toLowerCase(),
+            isPublic: !!p.public,
+            trackCount: p.items?.total ?? p.tracks?.total ?? 0,
+            durationMs: 0, coverUrl: p.images?.[0]?.url || null
+          });
+        }
+        next = d?.next || null;
+      }
+      let nextAlb = 'https://api.spotify.com/v1/me/albums?limit=50';
+      while (nextAlb) {
+        const d = await spotifyFetch(nextAlb);
+        for (const e of (d?.items || [])) {
+          const a = e?.album;
+          if (!a) continue;
+          const albDur = (a.tracks?.items || []).reduce((s, tr) => s + (tr?.duration_ms || 0), 0);
+          list.push({
+            uid: `spotify:album:${a.id}`, id: a.id, source: 'spotify', type: 'album',
+            name: a.name || 'Untitled Album',
+            description: `Saved Album · ${(a.artists || []).map(x => x.name).join(', ')}`,
+            owner: (a.artists || []).map(x => x.name).join(', '),
+            isOwned: false, isPublic: true, trackCount: a.total_tracks ?? 0,
+            durationMs: albDur, coverUrl: a.images?.[0]?.url || null
+          });
+        }
+        nextAlb = d?.next || null;
+      }
+      state.items = [...state.items.filter(i => i.source !== 'spotify' || i.isDemo), ...list];
+      renderSidebar();
+      renderBatchEditor();
+    }
+
+    function connectGoogle() {
+      if (window.location.protocol === 'file:') {
+        return showToast('Google OAuth is blocked on file:// — host on HTTPS or http://127.0.0.1:8000', 'err');
+      }
+      const cfg = saveConfig();
+      if (!cfg.googleClientId) return showToast('Enter your Google Client ID first', 'warn');
+      if (!window.google?.accounts?.oauth2) return showToast('Google Identity script still loading', 'warn');
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: cfg.googleClientId,
+        scope: 'https://www.googleapis.com/auth/youtube',
+        callback: async (resp) => {
+          if (resp.error) return showToast('Google OAuth error: ' + resp.error, 'err');
+          state.auth.youtube.token = resp.access_token;
+          document.getElementById('ytStatus').textContent = 'Connected';
+          await fetchYouTubeLibrary();
+          showToast('Connected to YouTube & YouTube Music', 'ok');
+        }
+      });
+      client.requestAccessToken({ prompt: 'consent' });
+    }
+
+    async function youtubeFetch(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: { Authorization: `Bearer ${state.auth.youtube.token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+      });
+      if (res.status === 204) return null;
+      const text = await res.text();
+      if (!res.ok) throw new Error(`YouTube ${res.status}: ${text.slice(0, 140)}`);
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function fetchYouTubeLibrary() {
+      const list = [];
+      let pt = '';
+      do {
+        const d = await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails,status&mine=true&maxResults=50${pt ? `&pageToken=${pt}` : ''}`);
+        for (const p of (d?.items || [])) {
+          const isMusic = state.ytOverrides[p.id]
+            ? state.ytOverrides[p.id] === 'ytmusic'
+            : /music|mix|album|vinyl|jazz|lofi|chill|rock|pop|soul|classical/i.test((p.snippet?.title || '') + ' ' + (p.snippet?.description || ''));
+          const src = isMusic ? 'ytmusic' : 'youtube';
+          list.push({
+            uid: `${src}:playlist:${p.id}`, id: p.id, source: src, type: 'playlist',
+            name: p.snippet?.title || 'Untitled', description: p.snippet?.description || '',
+            owner: p.snippet?.channelTitle || 'YouTube', isOwned: true,
+            isPublic: p.status?.privacyStatus === 'public',
+            trackCount: p.contentDetails?.itemCount ?? 0, durationMs: 0,
+            coverUrl: p.snippet?.thumbnails?.medium?.url || p.snippet?.thumbnails?.default?.url || null
+          });
+        }
+        pt = d?.nextPageToken || '';
+      } while (pt);
+      state.items = [...state.items.filter(i => (i.source !== 'youtube' && i.source !== 'ytmusic') || i.isDemo), ...list];
+      renderSidebar();
+      renderBatchEditor();
+    }
+
+    async function connectAppleMusic() {
+      const cfg = saveConfig();
+      if (!cfg.appleDevToken) return showToast('Enter your Apple Music Developer Token', 'warn');
+      if (!window.MusicKit) return showToast('MusicKit JS still loading', 'warn');
+      try {
+        await MusicKit.configure({ developerToken: cfg.appleDevToken, app: { name: 'CrateSync', build: '2.0' } });
+        const mk = MusicKit.getInstance();
+        await mk.authorize();
+        state.auth.apple = { instance: mk, connected: true };
+        document.getElementById('appleStatus').textContent = 'Connected';
+        const resp = await mk.api.music('/v1/me/library/playlists', { limit: 100 });
+        const list = (resp?.data?.data || []).map(p => ({
+          uid: `apple:playlist:${p.id}`, id: p.id, source: 'apple', type: 'playlist',
+          name: p.attributes?.name || 'Untitled', description: p.attributes?.description?.standard || '',
+          owner: 'Apple Music', isOwned: true, isPublic: false, trackCount: 0, durationMs: 0,
+          coverUrl: p.attributes?.artwork?.url?.replace('{w}', '300').replace('{h}', '300') || null
+        }));
+        state.items = [...state.items.filter(i => i.source !== 'apple' || i.isDemo), ...list];
+        renderSidebar();
+        renderBatchEditor();
+        showToast('Connected to Apple Music', 'ok');
+      } catch (e) { showToast('Apple Music error: ' + e.message, 'err'); }
+    }
+
+    function disconnectSource(src) {
+      if (src === 'spotify') {
+        state.auth.spotify = { token: null, userId: null };
+        sessionStorage.removeItem(STORAGE.SP_TOKEN);
+        document.getElementById('spotifyStatus').textContent = 'Not connected';
+        state.items = state.items.filter(i => i.source !== 'spotify' || i.isDemo);
+      } else if (src === 'youtube') {
+        state.auth.youtube.token = null;
+        document.getElementById('ytStatus').textContent = 'Not connected';
+        state.items = state.items.filter(i => (i.source !== 'youtube' && i.source !== 'ytmusic') || i.isDemo);
+      } else if (src === 'apple') {
+        state.auth.apple = { instance: null, connected: false };
+        document.getElementById('appleStatus').textContent = 'Not connected';
+        state.items = state.items.filter(i => i.source !== 'apple' || i.isDemo);
+      }
+      renderSidebar();
+      renderBatchEditor();
+      showToast(`Disconnected ${src}`, 'info');
+    }
+
+    async function ensureTracksLoaded(item) {
+      if (state.tracksCache[item.uid]) return state.tracksCache[item.uid];
+      let tracks = [];
+      if (item.source === 'spotify') {
+        if (item.type === 'album') {
+          let next = `https://api.spotify.com/v1/albums/${item.id}/tracks?limit=50`;
+          while (next) {
+            const d = await spotifyFetch(next);
+            for (const t of (d?.items || [])) {
+              tracks.push({
+                title: t.name, artist: (t.artists || []).map(a => a.name).join(', '),
+                album: item.name, durationMs: t.duration_ms || 0, uri: t.uri, source: 'spotify', coverUrl: item.coverUrl
+              });
+            }
+            next = d?.next || null;
+          }
+        } else {
+          let next = `https://api.spotify.com/v1/playlists/${item.id}/items?limit=100`;
+          while (next) {
+            const d = await spotifyFetch(next);
+            for (const row of (d?.items || [])) {
+              const t = row?.item || row?.track;
+              if (!t || !t.name) continue;
+              tracks.push({
+                title: t.name, artist: (t.artists || []).map(a => a.name).join(', '),
+                album: t.album?.name || '', durationMs: t.duration_ms || 0,
+                isrc: t.external_ids?.isrc || '', uri: t.uri || `spotify:track:${t.id}`,
+                source: 'spotify', coverUrl: t.album?.images?.[2]?.url || t.album?.images?.[0]?.url || ''
+              });
+            }
+            next = d?.next || null;
+          }
+        }
+      } else if (item.source === 'youtube' || item.source === 'ytmusic') {
+        let pt = '';
+        do {
+          const d = await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId=${item.id}&maxResults=50${pt ? `&pageToken=${pt}` : ''}`);
+          for (const r of (d?.items || [])) {
+            const sn = r.snippet || {};
+            tracks.push({
+              title: sn.title || 'Untitled', artist: sn.videoOwnerChannelTitle || sn.channelTitle || '',
+              album: '', durationMs: 0, youtubeVideoId: r.contentDetails?.videoId || sn.resourceId?.videoId || '',
+              playlistItemId: r.id, source: item.source, coverUrl: sn.thumbnails?.default?.url || ''
+            });
+          }
+          pt = d?.nextPageToken || '';
+        } while (pt);
+        const vids = Array.from(new Set(tracks.map(t => t.youtubeVideoId).filter(Boolean)));
+        for (let i = 0; i < vids.length; i += 50) {
+          try {
+            const vd = await youtubeFetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(vids.slice(i, i + 50).join(','))}`);
+            const durMap = new Map((vd?.items || []).map(v => [v.id, parseIsoDurationMs(v.contentDetails?.duration)]));
+            for (const t of tracks) if (durMap.has(t.youtubeVideoId)) t.durationMs = durMap.get(t.youtubeVideoId);
+          } catch {}
+        }
+      } else if (item.source === 'apple' && state.auth.apple.instance) {
+        const resp = await state.auth.apple.instance.api.music(`/v1/me/library/playlists/${item.id}/tracks`, { limit: 100 });
+        tracks = (resp?.data?.data || []).map(t => ({
+          title: t.attributes?.name || 'Untitled', artist: t.attributes?.artistName || '',
+          album: t.attributes?.albumName || '', durationMs: t.attributes?.durationInMillis || 0,
+          source: 'apple', coverUrl: t.attributes?.artwork?.url?.replace('{w}', '80').replace('{h}', '80') || ''
+        }));
+      }
+      state.tracksCache[item.uid] = tracks;
+      item.trackCount = tracks.length;
+      item.durationMs = calcTracksDurationMs(tracks);
+      return tracks;
+    }
+
+    /* ==========================================================================
+       6. DISTINCT LIBRARY SEARCH (CONTAINERS vs. EMBEDDED SONGS) & SIDEBAR
+       ========================================================================== */
+    function renderSourceChips() {
+      const sources = [
+        ['all', 'All Sources'], ['spotify', 'Spotify'], ['apple', 'Apple'],
+        ['ytmusic', 'YT Music'], ['youtube', 'YouTube'], ['local', 'Local']
+      ];
+      document.getElementById('sourceChips').innerHTML = sources.map(([id, label]) => `
+        <button class="chip ${state.sourceFilter === id ? 'active' : ''}" onclick="state.sourceFilter='${id}'; renderSourceChips(); renderSidebar();">
+          ${id !== 'all' ? getSourceLogoSVG(id, 13) : ''}<span>${label}</span>
+        </button>
+      `).join('');
+    }
+
+    function setTypeFilter(type, btn) {
+      state.typeFilter = type;
+      document.querySelectorAll('#typeChips .chip').forEach(c => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderSidebar();
+    }
+
+    function setSearchScope(scope) {
+      state.searchScope = scope;
+      document.getElementById('scopeAll').classList.toggle('active', scope === 'all');
+      document.getElementById('scopeContainers').classList.toggle('active', scope === 'containers');
+      document.getElementById('scopeSongs').classList.toggle('active', scope === 'songs');
+      renderSidebar();
+    }
+
+    function clearLibSearch() {
+      document.getElementById('libSearch').value = '';
+      renderSidebar();
+    }
+
+    async function indexAllLibraryTracks() {
+      if (state.indexing.active) return;
+      const unloaded = state.items.filter(i => !state.tracksCache[i.uid]);
+      if (!unloaded.length) return showToast('All library tracks are already indexed', 'ok');
+      state.indexing = { active: true, stop: false, done: 0, total: unloaded.length };
+      renderSidebar();
+      for (const item of unloaded) {
+        if (state.indexing.stop) break;
+        try { await ensureTracksLoaded(item); } catch {}
+        state.indexing.done++;
+        renderSidebar();
+      }
+      state.indexing.active = false;
+      renderSidebar();
+      showToast(state.indexing.stop ? 'Indexing paused' : 'Finished indexing all library tracks', 'ok');
+    }
+
+    function stopIndexingTracks() { state.indexing.stop = true; }
+
+    function renderSidebar() {
+      const rawQ = document.getElementById('libSearch').value || '';
+      const q = rawQ.trim().toLowerCase();
+      document.getElementById('libSearchClear').classList.toggle('show', !!q);
+      document.getElementById('searchScopeRow').style.display = q ? 'flex' : 'none';
+
+      // Base filtered items by type & source
+      const baseItems = state.items.filter(it => {
+        if (state.typeFilter === 'pinned' && !state.pinnedUids.has(it.uid)) return false;
+        if (state.typeFilter === 'playlist' && it.type !== 'playlist') return false;
+        if (state.typeFilter === 'album' && it.type !== 'album') return false;
+        if (state.sourceFilter !== 'all' && it.source !== state.sourceFilter) return false;
+        return true;
+      });
+
+      const renderContainerRow = (it, highlightQ = '') => {
+        const isPin = state.pinnedUids.has(it.uid);
+        const isSel = state.selectedUids.has(it.uid);
+        const dur = fmtCompactDuration(getItemDurationMs(it));
+        return `
+          <div class="lib-item ${state.activeUid === it.uid ? 'active' : ''}" onclick="${state.selectMode ? `toggleSelectItem('${escHtml(it.uid)}')` : `openItem('${escHtml(it.uid)}', true)`}">
+            ${state.selectMode ? `<span class="check-box ${isSel ? 'checked' : ''}">${isSel ? '✓' : ''}</span>` : ''}
+            <div class="lib-cover">${renderCoverHtml(it)}</div>
+            <div class="lib-meta">
+              <div class="lib-name">${highlightMatch(it.name, highlightQ)}</div>
+              <div class="lib-sub">
+                ${getSourceLogoSVG(it.source, 13)}
+                <span>${it.type === 'album' ? 'Album' : 'Playlist'} · ${it.trackCount} tracks${dur ? ` · ${dur}` : ''}</span>
+              </div>
+              ${it.description ? `<div class="lib-desc-wide">${highlightMatch(it.description, highlightQ)}</div>` : ''}
+            </div>
+            <button class="pin-btn ${isPin ? 'pinned' : ''}" title="${isPin ? 'Unpin' : 'Pin'}" onclick="event.stopPropagation(); togglePin('${escHtml(it.uid)}')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${isPin ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+            </button>
+          </div>
+        `;
+      };
+
+      const el = document.getElementById('libList');
+
+      if (!q) {
+        // Normal Library View (Pinned + All)
+        document.getElementById('libCountLabel').textContent = `Library (${baseItems.length})`;
+        const pinned = baseItems.filter(i => state.pinnedUids.has(i.uid));
+        const others = baseItems.filter(i => !state.pinnedUids.has(i.uid));
+        if (!baseItems.length) {
+          el.innerHTML = `<div style="padding:28px 14px;text-align:center;color:var(--text-muted);font-size:13px;">No items in library. Load Demo or connect a Source.</div>`;
+        } else {
+          let html = '';
+          if (pinned.length) html += `<div class="lib-section-label"><span>Pinned (${pinned.length})</span></div>` + pinned.map(i => renderContainerRow(i)).join('');
+          if (others.length) html += (pinned.length ? `<div class="lib-section-label"><span>All Items (${others.length})</span></div>` : '') + others.map(i => renderContainerRow(i)).join('');
+          el.innerHTML = html;
+        }
+      } else {
+        // DISTINCT SEARCH MODE: Section A (Playlists & Albums) vs. Section B (Songs Inside)
+        const containerMatches = baseItems.filter(it =>
+          (it.name || '').toLowerCase().includes(q) ||
+          (it.description || '').toLowerCase().includes(q) ||
+          (it.owner || '').toLowerCase().includes(q)
+        );
+
+        // Search embedded tracks across cached playlists/albums
+        const loadedCount = baseItems.filter(i => !!state.tracksCache[i.uid]).length;
+        const songGroups = new Map();
+        const matchedContainerUids = new Set();
+
+        for (const it of baseItems) {
+          const tracks = state.tracksCache[it.uid] || [];
+          for (let idx = 0; idx < tracks.length; idx++) {
+            const t = tracks[idx];
+            const hay = `${t.title || ''} ${t.artist || ''} ${t.album || ''}`.toLowerCase();
+            if (!hay.includes(q)) continue;
+            matchedContainerUids.add(it.uid);
+            const gKey = songGroupKey(t);
+            if (!songGroups.has(gKey)) {
+              songGroups.set(gKey, { track: t, containers: [] });
+            }
+            const g = songGroups.get(gKey);
+            if (!g.containers.some(c => c.item.uid === it.uid)) {
+              g.containers.push({ item: it, trackIdx: idx });
+            }
+          }
+        }
+
+        const songHits = Array.from(songGroups.values());
+        document.getElementById('libCountLabel').textContent = `Search (${containerMatches.length + songHits.length})`;
+
+        let html = '';
+        if (state.searchScope === 'all' || state.searchScope === 'containers') {
+          html += `<div class="lib-section-label"><span>Playlists &amp; Albums (${containerMatches.length})</span></div>`;
+          if (containerMatches.length) {
+            html += containerMatches.map(i => renderContainerRow(i, rawQ.trim())).join('');
+          } else {
+            html += `<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">No playlist or album titles match "${escHtml(rawQ.trim())}".</div>`;
+          }
+        }
+
+        if (state.searchScope === 'all' || state.searchScope === 'songs') {
+          html += `<div class="lib-section-label"><span>Songs Inside Playlists &amp; Albums (${songHits.length} in ${matchedContainerUids.size} items)</span></div>`;
+
+          if (loadedCount < baseItems.length || state.indexing.active) {
+            const pct = state.indexing.total ? Math.round((state.indexing.done / state.indexing.total) * 100) : 0;
+            html += `
+              <div class="index-bar">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span>${state.indexing.active ? `Indexing tracks (${state.indexing.done}/${state.indexing.total})...` : `Searched ${loadedCount} of ${baseItems.length} loaded playlists/albums`}</span>
+                  ${state.indexing.active
+                    ? `<button class="btn btn-xs btn-danger" onclick="stopIndexingTracks()">Stop</button>`
+                    : `<button class="btn btn-xs btn-brass" onclick="indexAllLibraryTracks()">Index All Tracks</button>`}
+                </div>
+                ${state.indexing.active ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+              </div>
+            `;
+          }
+
+          if (songHits.length) {
+            const clipKeys = new Set(state.clipboard.map(normalizeTrackKey));
+            html += songHits.map(hit => {
+              const t = hit.track;
+              const isClipped = clipKeys.has(normalizeTrackKey(t));
+              const firstC = hit.containers[0];
+              return `
+                <div class="song-hit-card">
+                  <div class="song-hit-head">
+                    <div style="min-width:0;cursor:pointer;flex:1;" onclick="openItemAtTrack('${escHtml(firstC.item.uid)}', ${firstC.trackIdx})">
+                      <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${highlightMatch(t.title, rawQ.trim())}</div>
+                      <div style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${highlightMatch(t.artist, rawQ.trim())}${t.durationMs ? ` · <span class="mono">${fmtMs(t.durationMs)}</span>` : ''}
+                      </div>
+                    </div>
+                    <button class="clip-btn ${isClipped ? 'clipped' : ''}" title="${isClipped ? 'Remove from Clipboard' : 'Add to Clipboard'}" onclick="toggleClipByTrackRef('${escHtml(firstC.item.uid)}', ${firstC.trackIdx})">${isClipped ? '✓' : '+'}</button>
+                  </div>
+                  <div class="song-hit-containers">
+                    ${hit.containers.map(c => `
+                      <button class="container-chip" onclick="openItemAtTrack('${escHtml(c.item.uid)}', ${c.trackIdx})" title="Open in ${escHtml(c.item.name)}">
+                        ${getSourceLogoSVG(c.item.source, 12)}
+                        <span class="container-type-tag">${c.item.type === 'album' ? 'Album' : 'Playlist'}</span>
+                        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">${escHtml(c.item.name)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            html += `<div style="padding:10px;font-size:12px;color:var(--text-muted);">No embedded songs match "${escHtml(rawQ.trim())}".</div>`;
+          }
+        }
+        el.innerHTML = html;
+      }
+
+      document.getElementById('bulkSidebarBar').classList.toggle('show', state.selectMode && state.selectedUids.size > 0);
+      document.getElementById('bulkSelCount').textContent = `${state.selectedUids.size} selected`;
+    }
+
+    async function openItemAtTrack(uid, trackIdx) {
+      await openItem(uid, true);
+      document.getElementById('trackSearchInput').value = '';
+      renderTracklist();
+      requestAnimationFrame(() => {
+        const row = document.querySelector(`.track-row[data-track-idx="${trackIdx}"]`);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          row.classList.remove('pulse-highlight');
+          void row.offsetWidth;
+          row.classList.add('pulse-highlight');
+        }
+      });
+    }
+
+    function toggleClipByTrackRef(uid, trackIdx) {
+      const t = (state.tracksCache[uid] || [])[trackIdx];
+      const item = state.items.find(i => i.uid === uid);
+      if (!t || !item) return;
+      const key = normalizeTrackKey(t);
+      const existingIdx = state.clipboard.findIndex(c => normalizeTrackKey(c) === key);
+      state.lastAppendResult = null;
+      if (existingIdx !== -1) {
+        state.clipboard.splice(existingIdx, 1);
+        showToast(`Removed "${t.title}" from Clipboard`, 'info');
+      } else {
+        state.clipboard.push({ ...t, source: t.source || item.source });
+        showToast(`Added "${t.title}" to Clipboard`, 'ok');
+      }
+      saveClipboard();
+      renderSidebar();
+      renderTracklist();
+      renderClipboardView();
+    }
+
+    function togglePin(uid) {
+      if (state.pinnedUids.has(uid)) state.pinnedUids.delete(uid);
+      else state.pinnedUids.add(uid);
+      localStorage.setItem(STORAGE.PINS, JSON.stringify([...state.pinnedUids]));
+      renderSidebar();
+      if (state.activeUid === uid) renderHero(getActiveItem());
+    }
+    function togglePinActive() { if (state.activeUid) togglePin(state.activeUid); }
+    function bulkPinSelected() {
+      for (const uid of state.selectedUids) state.pinnedUids.add(uid);
+      localStorage.setItem(STORAGE.PINS, JSON.stringify([...state.pinnedUids]));
+      renderSidebar();
+      showToast(`Pinned ${state.selectedUids.size} item(s)`, 'ok');
+    }
+
+    function toggleSelectMode() {
+      state.selectMode = !state.selectMode;
+      if (!state.selectMode) state.selectedUids.clear();
+      const btn = document.getElementById('btnSelectPlaylists');
+      btn.setAttribute('aria-pressed', String(state.selectMode));
+      btn.classList.toggle('active', state.selectMode);
+      renderSidebar();
+    }
+    function toggleSelectItem(uid) {
+      if (state.selectedUids.has(uid)) state.selectedUids.delete(uid);
+      else state.selectedUids.add(uid);
+      renderSidebar();
+    }
+
+    function getActiveItem() { return state.items.find(i => i.uid === state.activeUid) || null; }
+
+    async function openItem(uid, openMobile = true) {
+      const item = state.items.find(i => i.uid === uid);
+      if (!item) return;
+      state.activeUid = uid;
+      state.arrangeMode = false;
+      state.selectTracksMode = false;
+      state.selectedTrackKeys.clear();
+      syncHeroModeButtons();
+      document.getElementById('emptyStage').style.display = 'none';
+      document.getElementById('stageContent').style.display = 'block';
+      document.getElementById('trackSearchInput').value = '';
+      if (openMobile) document.getElementById('detailStage').classList.add('mob-open');
+      renderHero(item);
+      renderSidebar();
+      document.getElementById('trackList').innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-secondary);">Loading tracks...</div>`;
+      try {
+        await ensureTracksLoaded(item);
+        renderHero(item);
+        renderSidebar();
+        renderTracklist();
+      } catch (e) {
+        document.getElementById('trackList').innerHTML = `<div style="padding:24px;color:var(--danger);">${escHtml(e.message)}</div>`;
+      }
+    }
+
+    function closeMobileDetail() { document.getElementById('detailStage').classList.remove('mob-open'); }
+
+    function renderHero(item) {
+      if (!item) return;
+      document.getElementById('heroCover').innerHTML = renderCoverHtml(item);
+      document.getElementById('heroSourceLogo').innerHTML = getSourceLogoSVG(item.source, 16);
+      document.getElementById('heroTypeLabel').textContent = `${item.source.toUpperCase()} · ${item.type === 'album' ? 'Saved Album' : 'Playlist'}`;
+      const ytBtn = document.getElementById('btnYtRecat');
+      if (item.source === 'youtube' || item.source === 'ytmusic') {
+        ytBtn.style.display = 'inline-flex';
+        ytBtn.textContent = `Categorized as: ${item.source === 'ytmusic' ? 'YouTube Music' : 'YouTube'} ⇄ Switch`;
+      } else {
+        ytBtn.style.display = 'none';
+      }
+      document.getElementById('heroTitle').textContent = item.name;
+      document.getElementById('heroDesc').textContent = item.description || '';
+      const dur = fmtTotalDuration(getItemDurationMs(item));
+      document.getElementById('heroMeta').textContent = `${item.owner} · ${item.trackCount} track${item.trackCount === 1 ? '' : 's'}${dur ? ` · ${dur}` : ''}`;
+      const isPin = state.pinnedUids.has(item.uid);
+      document.getElementById('btnHeroPinLabel').textContent = isPin ? 'Pinned' : 'Pin';
+      document.getElementById('btnHeroPin').classList.toggle('active', isPin);
+      document.getElementById('btnDropDelete').style.display = item.type === 'playlist' ? 'flex' : 'none';
+    }
+
+    function toggleYtCategory() {
+      const item = getActiveItem();
+      if (!item || (item.source !== 'youtube' && item.source !== 'ytmusic')) return;
+      const next = item.source === 'ytmusic' ? 'youtube' : 'ytmusic';
+      item.source = next;
+      state.ytOverrides[item.id] = next;
+      localStorage.setItem(STORAGE.YT_CAT, JSON.stringify(state.ytOverrides));
+      renderHero(item);
+      renderSidebar();
+      showToast(`Categorized as ${next === 'ytmusic' ? 'YouTube Music' : 'YouTube'}`, 'info');
+    }
+
+    function toggleActionsMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('actionsDropdown');
+      const btn = document.getElementById('btnActionsMenu');
+      const willOpen = !menu.classList.contains('open');
+      menu.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+      btn.classList.toggle('active', willOpen);
+    }
+    function closeActionsMenu() {
+      const menu = document.getElementById('actionsDropdown');
+      const btn = document.getElementById('btnActionsMenu');
+      menu.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.classList.remove('active');
+    }
+
+    /* ==========================================================================
+       7. TRACKLIST, ARRANGE & DELETION
+       ========================================================================== */
+    function syncHeroModeButtons() {
+      const bSel = document.getElementById('btnSelectTracks');
+      const bArr = document.getElementById('btnArrangeTracks');
+      bSel.setAttribute('aria-pressed', String(state.selectTracksMode));
+      bSel.classList.toggle('active', state.selectTracksMode);
+      bArr.setAttribute('aria-pressed', String(state.arrangeMode));
+      bArr.classList.toggle('active', state.arrangeMode);
+      document.getElementById('arrangeBanner').classList.toggle('show', state.arrangeMode);
+      document.getElementById('selectTracksBanner').classList.toggle('show', state.selectTracksMode);
+      document.getElementById('trackWrap').classList.toggle('arrange-active', state.arrangeMode);
+      document.getElementById('appleCopyBanner').classList.remove('show');
+    }
+
+    function toggleSelectTracksMode() {
+      state.selectTracksMode = !state.selectTracksMode;
+      if (state.selectTracksMode) state.arrangeMode = false;
+      else state.selectedTrackKeys.clear();
+      syncHeroModeButtons();
+      renderTracklist();
+    }
+
+    function toggleArrangeMode(force) {
+      const item = getActiveItem();
+      if (!item) return;
+      if (item.type === 'album') return showToast('Saved albums cannot be rearranged', 'warn');
+      const next = typeof force === 'boolean' ? force : !state.arrangeMode;
+      state.arrangeMode = next;
+      if (next) {
+        state.selectTracksMode = false;
+        state.workingTracks = [...(state.tracksCache[item.uid] || [])];
+      }
+      syncHeroModeButtons();
+      renderTracklist();
+    }
+
+    function clearTrackSearch() {
+      document.getElementById('trackSearchInput').value = '';
+      renderTracklist();
+    }
+
+    function renderTracklist() {
+      const item = getActiveItem();
+      if (!item) return;
+      const allTracks = state.arrangeMode ? state.workingTracks : (state.tracksCache[item.uid] || []);
+      const q = (document.getElementById('trackSearchInput').value || '').trim().toLowerCase();
+      document.getElementById('trackSearchClear').classList.toggle('show', !!q);
+
+      const indexed = allTracks.map((t, i) => ({ t, i })).filter(({ t }) => {
+        if (!q) return true;
+        return (t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q) || (t.album || '').toLowerCase().includes(q);
+      });
+
+      document.getElementById('trackMatchCounter').textContent = q ? `Showing ${indexed.length} of ${allTracks.length} tracks` : `${allTracks.length} tracks`;
+      const clipKeys = new Set(state.clipboard.map(normalizeTrackKey));
+
+      const el = document.getElementById('trackList');
+      if (!indexed.length) {
+        el.innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);">No tracks found.</div>`;
+      } else {
+        el.innerHTML = indexed.map(({ t, i }) => {
+          const isClipped = clipKeys.has(normalizeTrackKey(t));
+          const isSel = state.selectedTrackKeys.has(i);
+          const dragAttrs = (state.arrangeMode && !q)
+            ? `draggable="true" ondragstart="state.dragTrackIdx=${i}" ondragover="event.preventDefault()" ondrop="event.preventDefault();moveWorkingTrack(state.dragTrackIdx,${i});"`
+            : '';
+          return `
+            <div class="track-row" data-track-idx="${i}" ${dragAttrs}>
+              <span class="col-num mono" style="font-size:12px;color:var(--text-muted);">
+                ${state.selectTracksMode
+                  ? `<span class="check-box ${isSel ? 'checked' : ''}" style="cursor:pointer;" onclick="toggleTrackCheckbox(${i})">${isSel ? '✓' : ''}</span>`
+                  : (i + 1)}
+              </span>
+              <div class="track-thumb">${renderCoverHtml({ name: t.title, source: t.source || item.source, coverUrl: t.coverUrl || item.coverUrl })}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.title)}</div>
+                <div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  ${escHtml(t.artist)}${t.durationMs ? `<span class="mob-dur mono"> · ${fmtMs(t.durationMs)}</span>` : ''}
+                </div>
+              </div>
+              <div class="col-album" style="font-size:12.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.album || '—')}</div>
+              <div class="col-dur mono" style="font-size:12px;color:var(--text-muted);text-align:right;">${fmtMs(t.durationMs)}</div>
+              <div class="track-actions-cell">
+                ${state.arrangeMode ? `
+                  <button class="icon-subtle" title="Move to Top" onclick="moveWorkingTrack(${i},0)">⤒</button>
+                  <button class="icon-subtle" title="Move Up" onclick="moveWorkingTrack(${i},${i - 1})">↑</button>
+                  <button class="icon-subtle" title="Move Down" onclick="moveWorkingTrack(${i},${i + 1})">↓</button>
+                  <button class="icon-subtle" style="color:var(--danger);" title="Remove" onclick="state.workingTracks.splice(${i},1); renderTracklist();">🗑</button>
+                ` : `
+                  <button class="clip-btn ${isClipped ? 'clipped' : ''}" title="${isClipped ? 'Remove from Clipboard' : 'Add to Clipboard'}" onclick="toggleClipSingleTrack(${i})">${isClipped ? '✓' : '+'}</button>
+                  ${item.type === 'playlist' ? `<button class="icon-subtle" style="color:var(--danger);" title="Remove from Playlist" onclick="deleteSingleTrack(${i})">🗑</button>` : ''}
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (state.selectTracksMode) {
+        const n = state.selectedTrackKeys.size;
+        document.getElementById('selTracksCount').textContent = `${n} track${n === 1 ? '' : 's'} selected`;
+        document.getElementById('btnRemoveSelectedTracks').textContent = `Remove Selected (${n})`;
+      }
+    }
+
+    function toggleTrackCheckbox(idx) {
+      if (state.selectedTrackKeys.has(idx)) state.selectedTrackKeys.delete(idx);
+      else state.selectedTrackKeys.add(idx);
+      renderTracklist();
+    }
+    function selectAllFilteredTracks() {
+      const item = getActiveItem();
+      const tracks = state.tracksCache[item?.uid] || [];
+      for (let i = 0; i < tracks.length; i++) state.selectedTrackKeys.add(i);
+      renderTracklist();
+    }
+    function moveWorkingTrack(from, to) {
+      if (from === null || to < 0 || to >= state.workingTracks.length || from === to) return;
+      const [m] = state.workingTracks.splice(from, 1);
+      state.workingTracks.splice(to, 0, m);
+      renderTracklist();
+    }
+    function sortWorkingTracks(by) {
+      if (by === 'reverse') state.workingTracks.reverse();
+      else if (by === 'shuffle') state.workingTracks.sort(() => Math.random() - 0.5);
+      else if (by === 'duration') state.workingTracks.sort((a, b) => (b.durationMs || 0) - (a.durationMs || 0));
+      else state.workingTracks.sort((a, b) => String(a[by] || '').localeCompare(String(b[by] || '')));
+      renderTracklist();
+    }
+    function dedupeWorkingTracks() {
+      const seen = new Set();
+      const before = state.workingTracks.length;
+      state.workingTracks = state.workingTracks.filter(t => {
+        const k = normalizeTrackKey(t);
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+      renderTracklist();
+      showToast(`Removed ${before - state.workingTracks.length} duplicate(s)`, 'info');
+    }
+
+    async function saveArrangedTracks() {
+      const item = getActiveItem();
+      if (!item) return;
+      if (item.source === 'apple' && !item.isDemo) {
+        document.getElementById('appleCopyBanner').classList.add('show');
+        return;
+      }
+      try {
+        if (item.source === 'spotify' && !item.isDemo) {
+          const uris = state.workingTracks.map(t => t.uri).filter(Boolean);
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${item.id}/items`, { method: 'PUT', body: JSON.stringify({ uris: uris.slice(0, 100) }) });
+          for (let i = 100; i < uris.length; i += 100) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${item.id}/items`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
+          }
+        }
+        state.tracksCache[item.uid] = [...state.workingTracks];
+        item.trackCount = state.workingTracks.length;
+        item.durationMs = calcTracksDurationMs(state.workingTracks);
+        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        state.arrangeMode = false;
+        syncHeroModeButtons();
+        renderHero(item);
+        renderSidebar();
+        renderTracklist();
+        showToast('Track arrangement saved', 'ok');
+      } catch (e) { showToast('Save failed: ' + e.message, 'err'); }
+    }
+
+    async function spotifyRemoveItems(playlistId, tracksToRemove, remainingTracks) {
+      const uris = tracksToRemove.map(t => t.uri).filter(Boolean);
+      try {
+        for (let i = 0; i < uris.length; i += 100) {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
+            method: 'DELETE', body: JSON.stringify({ items: uris.slice(i, i + 100).map(uri => ({ uri })) })
+          });
+        }
+      } catch {
+        try {
+          for (let i = 0; i < uris.length; i += 100) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks`, {
+              method: 'DELETE', body: JSON.stringify({ tracks: uris.slice(i, i + 100).map(uri => ({ uri })) })
+            });
+          }
+        } catch {
+          const remUris = remainingTracks.map(t => t.uri).filter(Boolean);
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
+            method: 'PUT', body: JSON.stringify({ uris: remUris.slice(0, 100) })
+          });
+        }
+      }
+    }
+
+    async function deleteTracksByIndices(indices) {
+      const item = getActiveItem();
+      if (!item || item.type !== 'playlist') return;
+      const list = state.tracksCache[item.uid] || [];
+      const idxSet = new Set(indices);
+      const toRemove = list.filter((_, i) => idxSet.has(i));
+      const remaining = list.filter((_, i) => !idxSet.has(i));
+      if (!toRemove.length) return;
+      if (item.source === 'apple' && !item.isDemo) {
+        state.workingTracks = remaining;
+        document.getElementById('appleCopyBanner').classList.add('show');
+        return;
+      }
+      try {
+        if (item.source === 'spotify' && !item.isDemo) {
+          await spotifyRemoveItems(item.id, toRemove, remaining);
+        } else if ((item.source === 'youtube' || item.source === 'ytmusic') && !item.isDemo) {
+          for (const t of toRemove) {
+            if (t.playlistItemId) await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(t.playlistItemId)}`, { method: 'DELETE' });
+          }
+        }
+        state.tracksCache[item.uid] = remaining;
+        item.trackCount = remaining.length;
+        item.durationMs = calcTracksDurationMs(remaining);
+        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        state.selectedTrackKeys.clear();
+        renderHero(item);
+        renderSidebar();
+        renderTracklist();
+        showToast(`Removed ${toRemove.length} track${toRemove.length === 1 ? '' : 's'}`, 'ok');
+      } catch (e) { showToast('Delete failed: ' + e.message, 'err'); }
+    }
+    function deleteSingleTrack(idx) { deleteTracksByIndices([idx]); }
+    function removeSelectedTracks() { if (state.selectedTrackKeys.size) deleteTracksByIndices([...state.selectedTrackKeys]); }
+
+    async function saveAppleMusicCopy() {
+      const item = getActiveItem();
+      if (!item || !state.auth.apple.instance) return showToast('Connect Apple Music first', 'warn');
+      try {
+        await state.auth.apple.instance.api.music('/v1/me/library/playlists', {}, {
+          fetchOptions: { method: 'POST', body: JSON.stringify({ attributes: { name: `${item.name} (Edited)`, description: item.description || '' } }) }
+        });
+        document.getElementById('appleCopyBanner').classList.remove('show');
+        showToast('Created edited Apple Music copy', 'ok');
+      } catch (e) { showToast('Apple Music copy failed: ' + e.message, 'err'); }
+    }
+
+    function openDeleteModal(uids) {
+      const valid = (uids || []).filter(u => state.items.some(i => i.uid === u && i.type === 'playlist'));
+      if (!valid.length) return showToast('No deletable playlists selected', 'warn');
+      state.pendingDeleteUids = valid;
+      document.getElementById('deleteModalMsg').textContent = `You are about to remove ${valid.length} playlist${valid.length === 1 ? '' : 's'} from your library. You can download a backup ZIP first.`;
+      document.getElementById('deleteModal').classList.add('open');
+    }
+    async function backupPendingDeletesZip() {
+      await exportUidsZip(state.pendingDeleteUids, 'CrateSync_PreDelete_Backup.zip');
+    }
+    async function confirmPendingDeletes() {
+      const uids = [...state.pendingDeleteUids];
+      closeModal('deleteModal');
+      const targets = state.items.filter(i => uids.includes(i.uid) && i.type === 'playlist');
+      const spTargets = targets.filter(i => i.source === 'spotify' && !i.isDemo);
+      if (spTargets.length) {
+        const uris = spTargets.map(i => `spotify:playlist:${i.id}`);
+        try {
+          for (let i = 0; i < uris.length; i += 40) {
+            await spotifyFetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(uris.slice(i, i + 40).join(','))}`, { method: 'DELETE' });
+          }
+        } catch {
+          for (const p of spTargets) await spotifyFetch(`https://api.spotify.com/v1/playlists/${p.id}/followers`, { method: 'DELETE' });
+        }
+      }
+      for (const yt of targets.filter(i => (i.source === 'youtube' || i.source === 'ytmusic') && !i.isDemo)) {
+        await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlists?id=${encodeURIComponent(yt.id)}`, { method: 'DELETE' });
+      }
+      const rmSet = new Set(targets.map(i => i.uid));
+      state.items = state.items.filter(i => !rmSet.has(i.uid));
+      for (const uid of rmSet) delete state.tracksCache[uid];
+      saveLocalVault();
+      if (rmSet.has(state.activeUid)) {
+        state.activeUid = null;
+        document.getElementById('stageContent').style.display = 'none';
+        document.getElementById('emptyStage').style.display = 'flex';
+      }
+      state.selectedUids.clear();
+      renderSidebar();
+      renderBatchEditor();
+      showToast(`Deleted ${targets.length} playlist${targets.length === 1 ? '' : 's'}`, 'ok');
+    }
+
+    /* ==========================================================================
+       8. MUSIC CLIPBOARD (DEFAULT APPEND + POST-APPEND DUPLICATE FIX)
+       ========================================================================== */
+    function saveClipboard() {
+      try { localStorage.setItem(STORAGE.CLIPBOARD, JSON.stringify(state.clipboard)); } catch {}
+      updateClipboardBadges();
+    }
+    function updateClipboardBadges() {
+      const n = state.clipboard.length;
+      const hb = document.getElementById('headerClipBadge');
+      hb.style.display = n ? 'inline-block' : 'none';
+      hb.textContent = n;
+      document.getElementById('floatingClipCount').textContent = n;
+      document.getElementById('floatingClipPill').classList.toggle('show', n > 0 && state.view !== 'clipboard');
+    }
+    function toggleClipSingleTrack(idx) {
+      const item = getActiveItem();
+      const t = (state.tracksCache[item?.uid] || [])[idx];
+      if (!t) return;
+      const key = normalizeTrackKey(t);
+      const existingIdx = state.clipboard.findIndex(c => normalizeTrackKey(c) === key);
+      state.lastAppendResult = null;
+      if (existingIdx !== -1) {
+        state.clipboard.splice(existingIdx, 1);
+        showToast(`Removed "${t.title}" from Clipboard`, 'info');
+      } else {
+        state.clipboard.push({ ...t, source: t.source || item.source });
+        showToast(`Added "${t.title}" to Clipboard`, 'ok');
+      }
+      saveClipboard();
+      renderSidebar();
+      renderTracklist();
+      renderClipboardView();
+    }
+    function addTracksToClipboard(tracks, sourceFallback) {
+      const existing = new Set(state.clipboard.map(normalizeTrackKey));
+      let added = 0;
+      for (const t of tracks) {
+        const k = normalizeTrackKey(t);
+        if (!existing.has(k)) {
+          existing.add(k);
+          state.clipboard.push({ ...t, source: t.source || sourceFallback });
+          added++;
+        }
+      }
+      state.lastAppendResult = null;
+      saveClipboard();
+      renderSidebar();
+      renderTracklist();
+      renderClipboardView();
+      showToast(added ? `Added ${added} track${added === 1 ? '' : 's'} to Clipboard` : 'All tracks already in Clipboard', added ? 'ok' : 'info');
+    }
+    function clipAllActiveTracks() {
+      const item = getActiveItem();
+      if (item) addTracksToClipboard(state.tracksCache[item.uid] || [], item.source);
+    }
+    function clipSelectedTracks() {
+      const item = getActiveItem();
+      if (!item || !state.selectedTrackKeys.size) return;
+      const list = state.tracksCache[item.uid] || [];
+      addTracksToClipboard([...state.selectedTrackKeys].map(i => list[i]).filter(Boolean), item.source);
+    }
+    function moveClipTrack(from, to) {
+      if (from === null || to < 0 || to >= state.clipboard.length || from === to) return;
+      const [m] = state.clipboard.splice(from, 1);
+      state.clipboard.splice(to, 0, m);
+      saveClipboard();
+      renderClipboardView();
+    }
+    function removeClipTrack(idx) {
+      state.clipboard.splice(idx, 1);
+      state.lastAppendResult = null;
+      saveClipboard();
+      renderSidebar();
+      renderTracklist();
+      renderClipboardView();
+    }
+    function dedupeClipboard() {
+      const seen = new Set();
+      const before = state.clipboard.length;
+      state.clipboard = state.clipboard.filter(t => {
+        const k = normalizeTrackKey(t);
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+      state.lastAppendResult = null;
+      saveClipboard();
+      renderClipboardView();
+      showToast(`Removed ${before - state.clipboard.length} duplicate(s)`, 'info');
+    }
+    function clearClipboard() {
+      state.clipboard = [];
+      state.lastAppendResult = null;
+      saveClipboard();
+      renderSidebar();
+      renderTracklist();
+      renderClipboardView();
+      showToast('Clipboard cleared', 'info');
+    }
+    function switchClipActionTab(tab) {
+      state.clipActionTab = tab;
+      ['append', 'create', 'export'].forEach(t => {
+        document.getElementById('clipTab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+        document.getElementById('clipPane' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'flex' : 'none';
+      });
+      if (tab === 'append') scanAppendDuplicates();
+    }
+
+    function renderClipboardView() {
+      const heading = document.getElementById('clipCountHeading');
+      const el = document.getElementById('clipTrackList');
+      if (!heading || !el) return;
+      const dur = fmtTotalDuration(calcTracksDurationMs(state.clipboard));
+      heading.textContent = `${state.clipboard.length} track${state.clipboard.length === 1 ? '' : 's'} in Clipboard${dur ? ` · ${dur}` : ''}`;
+      if (!state.clipboard.length) {
+        el.innerHTML = `<div style="padding:28px;text-align:center;color:var(--text-muted);font-size:13.5px;">Your Music Clipboard is empty.<br/>Click <strong>+</strong> on any track in Library to collect songs here.</div>`;
+      } else {
+        el.innerHTML = state.clipboard.map((t, idx) => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);"
+               draggable="true" ondragstart="state.dragClipIdx=${idx}" ondragover="event.preventDefault()" ondrop="event.preventDefault();moveClipTrack(state.dragClipIdx,${idx});">
+            <span class="mono" style="font-size:11.5px;color:var(--text-muted);width:20px;">${idx + 1}</span>
+            ${getSourceLogoSVG(t.source || 'local', 14)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.title)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.artist)}</div>
+            </div>
+            <span class="mono" style="font-size:11.5px;color:var(--text-muted);">${fmtMs(t.durationMs)}</span>
+            <button class="icon-subtle" onclick="moveClipTrack(${idx},${idx - 1})">↑</button>
+            <button class="icon-subtle" onclick="moveClipTrack(${idx},${idx + 1})">↓</button>
+            <button class="icon-subtle" style="color:var(--danger);" onclick="removeClipTrack(${idx})">✕</button>
+          </div>
+        `).join('');
+      }
+      renderAppendTargetPicker();
+      if (state.clipActionTab === 'append') scanAppendDuplicates();
+    }
+
+    function renderAppendTargetPicker() {
+      const srcs = [['all', 'All'], ['spotify', 'Spotify'], ['ytmusic', 'YT Music'], ['youtube', 'YouTube'], ['apple', 'Apple'], ['local', 'Local']];
+      document.getElementById('appendSourceChips').innerHTML = srcs.map(([id, label]) => `
+        <button class="chip ${state.appendSourceFilter === id ? 'active' : ''}" onclick="state.appendSourceFilter='${id}'; renderAppendTargetPicker();">
+          ${id !== 'all' ? getSourceLogoSVG(id, 12) : ''}<span>${label}</span>
+        </button>
+      `).join('');
+      const q = (document.getElementById('appendTargetSearch').value || '').trim().toLowerCase();
+      const targets = state.items.filter(i => i.type === 'playlist' && i.isOwned && (state.appendSourceFilter === 'all' || i.source === state.appendSourceFilter) && (!q || i.name.toLowerCase().includes(q)));
+      const el = document.getElementById('appendTargetList');
+      if (!targets.length) {
+        el.innerHTML = `<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:12.5px;">No writable playlists available.</div>`;
+        return;
+      }
+      el.innerHTML = targets.map(t => {
+        const dur = fmtCompactDuration(getItemDurationMs(t));
+        return `
+          <div class="target-row ${state.appendTargetUid === t.uid ? 'selected' : ''}" onclick="selectAppendTarget('${escHtml(t.uid)}')">
+            ${getSourceLogoSVG(t.source, 15)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.name)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">${t.trackCount} tracks${dur ? ` · ${dur}` : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function selectAppendTarget(uid) {
+      state.appendTargetUid = uid;
+      state.lastAppendResult = null;
+      renderAppendTargetPicker();
+      const target = state.items.find(i => i.uid === uid);
+      if (target) { try { await ensureTracksLoaded(target); } catch {} }
+      scanAppendDuplicates();
+    }
+
+    function scanAppendDuplicates() {
+      const area = document.getElementById('appendStatusArea');
+      const btn = document.getElementById('btnAppendExecute');
+      const target = state.items.find(i => i.uid === state.appendTargetUid);
+      if (!target) {
+        area.innerHTML = '';
+        btn.textContent = 'Select a target playlist above';
+        btn.disabled = true;
+        return;
+      }
+      btn.disabled = !state.clipboard.length;
+
+      if (state.lastAppendResult && state.lastAppendResult.targetUid === target.uid) {
+        const r = state.lastAppendResult;
+        area.innerHTML = `
+          <div class="status-box ok">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong>Added ${r.addedCount} track${r.addedCount === 1 ? '' : 's'} to "${escHtml(r.targetName)}"${r.skippedCount ? ` (${r.skippedCount} duplicate${r.skippedCount === 1 ? '' : 's'} skipped)` : ''}.</strong>
+              <button class="btn btn-xs" onclick="clearClipboard()">Clear Clipboard</button>
+            </div>
+          </div>
+        `;
+        btn.textContent = `Added to "${target.name}"`;
+        return;
+      }
+
+      const existingKeys = new Set((state.tracksCache[target.uid] || []).map(normalizeTrackKey));
+      const dups = [], ready = [];
+      for (const t of state.clipboard) {
+        if (existingKeys.has(normalizeTrackKey(t))) dups.push(t);
+        else ready.push(t);
+      }
+      const skip = document.getElementById('chkSkipDuplicates').checked;
+      const toAddCount = skip ? ready.length : state.clipboard.length;
+      btn.textContent = `Append ${toAddCount} track${toAddCount === 1 ? '' : 's'} to "${target.name}"`;
+
+      if (!state.clipboard.length) { area.innerHTML = ''; return; }
+      if (dups.length) {
+        area.innerHTML = `
+          <div class="status-box warn">
+            <div><strong>${ready.length} track${ready.length === 1 ? '' : 's'} ready to add · ${dups.length} duplicate${dups.length === 1 ? '' : 's'} detected</strong> in "${escHtml(target.name)}"</div>
+            <details>
+              <summary style="cursor:pointer;font-weight:700;font-size:12px;">Show Duplicates (${dups.length})</summary>
+              <div class="dup-list-box" style="margin-top:6px;">
+                ${dups.map((d, i) => `<div>${i + 1}. ${escHtml(d.title)} — <span style="color:var(--text-secondary);">${escHtml(d.artist)}</span></div>`).join('')}
+              </div>
+            </details>
+          </div>
+        `;
+      } else {
+        area.innerHTML = `<div class="status-box ok"><strong>${ready.length} track${ready.length === 1 ? '' : 's'} ready to add</strong> · 0 duplicates detected in "${escHtml(target.name)}".</div>`;
+      }
+    }
+
+    async function appendClipboardToPlaylist() {
+      const target = state.items.find(i => i.uid === state.appendTargetUid);
+      if (!target || !state.clipboard.length) return;
+      await ensureTracksLoaded(target);
+      const existingKeys = new Set((state.tracksCache[target.uid] || []).map(normalizeTrackKey));
+      const skip = document.getElementById('chkSkipDuplicates').checked;
+      const candidates = [];
+      let skipped = 0;
+      for (const t of state.clipboard) {
+        if (skip && existingKeys.has(normalizeTrackKey(t))) { skipped++; continue; }
+        candidates.push({ ...t });
+      }
+      if (!candidates.length) return showToast('All clipboard tracks are already in this playlist', 'warn');
+
+      const { matched, unmatched } = await resolveTracksForDestination(candidates, target.source, target.name, target.isDemo);
+      if (matched.length) {
+        if (target.source === 'spotify' && !target.isDemo) {
+          const uris = matched.map(t => t.uri).filter(Boolean);
+          for (let i = 0; i < uris.length; i += 100) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${target.id}/items`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
+          }
+        } else if ((target.source === 'youtube' || target.source === 'ytmusic') && !target.isDemo) {
+          for (const t of matched) {
+            if (!t.youtubeVideoId) continue;
+            const res = await youtubeFetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
+              method: 'POST', body: JSON.stringify({ snippet: { playlistId: target.id, resourceId: { kind: 'youtube#video', videoId: t.youtubeVideoId } } })
+            });
+            if (res?.id) t.playlistItemId = res.id;
+          }
+        }
+        state.tracksCache[target.uid] = [...(state.tracksCache[target.uid] || []), ...matched];
+        target.trackCount = state.tracksCache[target.uid].length;
+        target.durationMs = calcTracksDurationMs(state.tracksCache[target.uid]);
+        if (target.source === 'local' && !target.isDemo) saveLocalVault();
+      }
+
+      state.lastAppendResult = { targetUid: target.uid, addedCount: matched.length, skippedCount: skipped, targetName: target.name };
+      renderSidebar();
+      if (state.activeUid === target.uid) { renderHero(target); renderTracklist(); }
+      scanAppendDuplicates();
+      if (unmatched.length) showUnmatchedReport(matched.length, unmatched);
+      else showToast(`Appended ${matched.length} track${matched.length === 1 ? '' : 's'} to "${target.name}"`, 'ok');
+    }
+
+    async function createPlaylistFromClipboard() {
+      const name = document.getElementById('createPlaylistName').value.trim();
+      const desc = document.getElementById('createPlaylistDesc').value.trim();
+      const isPublic = document.getElementById('createPlaylistPublic').checked;
+      const src = document.getElementById('createDestSource').value;
+      if (!name) return showToast('Enter a playlist name', 'warn');
+      if (!state.clipboard.length) return showToast('Clipboard is empty', 'warn');
+
+      const isDemoDest = (src !== 'local' && !isSourceConnected(src));
+      const { matched, unmatched } = await resolveTracksForDestination(state.clipboard, src, name, isDemoDest);
+      await createDestinationPlaylist(src, name, desc, isPublic, matched, isDemoDest);
+      document.getElementById('createPlaylistName').value = '';
+      document.getElementById('createPlaylistDesc').value = '';
+      if (unmatched.length) showUnmatchedReport(matched.length, unmatched);
+      else showToast(`Created "${name}" (${matched.length} tracks)`, 'ok');
+    }
+
+    /* ==========================================================================
+       9. PART 2 — STRICT 1:1 MATCHING, BULK IMPORT & UNMATCHED .TXT REPORT
+       ========================================================================== */
+    function isSourceConnected(src) {
+      if (src === 'local') return true;
+      if (src === 'spotify') return !!state.auth.spotify.token;
+      if (src === 'youtube' || src === 'ytmusic') return !!state.auth.youtube.token;
+      if (src === 'apple') return !!state.auth.apple.connected;
+      return false;
+    }
+
+    function isStrictMatch(srcTrack, candTitle, candArtist, candIsrc) {
+      if (srcTrack.isrc && candIsrc && srcTrack.isrc.toLowerCase() === candIsrc.toLowerCase()) return true;
+      const tA = normStr(srcTrack.title), tB = normStr(candTitle);
+      const aA = normStr((srcTrack.artist || '').split(/[;,]/)[0]);
+      const aB = normStr((candArtist || '').split(/[;,]/)[0]);
+      if (!tA || !tB) return false;
+      if (/karaoke|tribute|cover|8-bit|lullaby/i.test(candTitle) && !/karaoke|tribute|cover/i.test(srcTrack.title)) return false;
+      const titleMatch = tA === tB || tB.includes(tA) || tA.includes(tB);
+      const artistMatch = !aA || aA === aB || aB.includes(aA) || aA.includes(aB);
+      return titleMatch && artistMatch;
+    }
+
+    async function resolveTracksForDestination(tracks, destSource, playlistName, isDemoMode = false) {
+      const strict = document.getElementById('chkStrictMatch')?.checked ?? true;
+      const matched = [], unmatched = [];
+
+      for (const t of tracks) {
+        // Local vault accepts everything 1:1
+        if (destSource === 'local') { matched.push({ ...t, source: 'local' }); continue; }
+        // Already native URI/ID
+        if (destSource === 'spotify' && t.uri && t.uri.startsWith('spotify:track:')) { matched.push({ ...t }); continue; }
+        if ((destSource === 'youtube' || destSource === 'ytmusic') && t.youtubeVideoId) { matched.push({ ...t }); continue; }
+
+        if (isDemoMode) {
+          // Simulate strict 1:1 rejection for rare bootlegs / unknown studio rips when transferring to Spotify/Apple
+          if (strict && (destSource === 'spotify' || destSource === 'apple') && /bootleg|rare|unreleased|private press/i.test(`${t.title} ${t.artist} ${t.album || ''}`)) {
+            unmatched.push({ playlist: playlistName, title: t.title, artist: t.artist, album: t.album || '', reason: 'No strict 1:1 match — closest candidate rejected (Demo)' });
+          } else {
+            matched.push({ ...t, source: destSource });
+          }
+          continue;
+        }
+
+        if (destSource === 'spotify' && state.auth.spotify.token) {
+          try {
+            const q = t.isrc ? `isrc:${t.isrc}` : `${t.title} ${(t.artist || '').split(/[;,]/)[0]}`;
+            const d = await spotifyFetch(`https://api.spotify.com/v1/search?type=track&limit=5&q=${encodeURIComponent(q)}`);
+            const items = d?.tracks?.items || [];
+            const hit = strict
+              ? items.find(c => isStrictMatch(t, c.name, (c.artists || []).map(a => a.name).join(', '), c.external_ids?.isrc))
+              : items[0];
+            if (hit) {
+              matched.push({ ...t, uri: hit.uri, isrc: hit.external_ids?.isrc || t.isrc, durationMs: hit.duration_ms || t.durationMs, source: 'spotify' });
+            } else {
+              unmatched.push({ playlist: playlistName, title: t.title, artist: t.artist, album: t.album || '', reason: items.length ? 'No strict 1:1 match — closest candidate rejected' : 'Not found in Spotify catalog' });
+            }
+          } catch (e) {
+            unmatched.push({ playlist: playlistName, title: t.title, artist: t.artist, album: t.album || '', reason: e.message });
+          }
+        } else {
+          matched.push({ ...t, source: destSource });
+        }
+      }
+      return { matched, unmatched };
+    }
+
+    async function createDestinationPlaylist(src, name, desc, isPublic, tracks, isDemoMode = false) {
+      let id = `${src}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      if (src === 'spotify' && !isDemoMode && state.auth.spotify.token) {
+        const created = await spotifyFetch('https://api.spotify.com/v1/me/playlists', {
+          method: 'POST', body: JSON.stringify({ name, description: (desc || '').replace(/\r?\n/g, ' '), public: isPublic })
+        });
+        id = created.id;
+        const uris = tracks.map(t => t.uri).filter(Boolean);
+        for (let i = 0; i < uris.length; i += 100) {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${id}/items`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
+        }
+      }
+      const uid = `${src}:playlist:${id}`;
+      const item = {
+        uid, id, source: src, type: 'playlist', name, description: desc || '',
+        owner: src === 'local' ? 'Local Vault' : src.toUpperCase(),
+        isOwned: true, isPublic, isDemo: isDemoMode && src !== 'local',
+        trackCount: tracks.length, durationMs: calcTracksDurationMs(tracks), coverUrl: ''
+      };
+      state.items.unshift(item);
+      state.tracksCache[uid] = tracks;
+      if (src === 'local') saveLocalVault();
+      renderSidebar();
+      renderBatchEditor();
+      return item;
+    }
+
+    function showUnmatchedReport(matchedCount, unmatchedList) {
+      state.lastUnmatchedReport = { matched: matchedCount, unmatched: unmatchedList };
+      document.getElementById('unmatchedSummary').innerHTML = `<strong>${matchedCount} matched</strong> · <strong>${unmatchedList.length} unmatched</strong> (rejected by Strict 1:1 Verification to prevent wrong covers or remixes).`;
+      document.getElementById('unmatchedList').innerHTML = unmatchedList.map((u, i) => `
+        <div style="padding:9px 12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);font-size:12.5px;">
+          <div style="font-weight:700;">${i + 1}. ${escHtml(u.title)} — ${escHtml(u.artist)}</div>
+          <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">Playlist: ${escHtml(u.playlist)} · <span style="color:var(--warn);">${escHtml(u.reason)}</span></div>
+        </div>
+      `).join('');
+      document.getElementById('unmatchedModal').classList.add('open');
+      if (document.getElementById('chkAutoUnmatchedTxt')?.checked) downloadUnmatchedTxt();
+    }
+
+    function buildUnmatchedTxt() {
+      const r = state.lastUnmatchedReport;
+      const lines = [
+        `CrateSync — Unmatched Tracks Report (${new Date().toISOString().slice(0, 10)})`,
+        `Matched: ${r.matched} | Unmatched: ${r.unmatched.length}`,
+        '============================================================',
+        ...r.unmatched.map((u, i) => `${i + 1}. [${u.playlist}] ${u.title} — ${u.artist}${u.album ? ` (${u.album})` : ''} | Reason: ${u.reason}`)
+      ];
+      return lines.join('\n');
+    }
+    function downloadUnmatchedTxt() {
+      triggerDownload(`cratesync-unmatched-${new Date().toISOString().slice(0, 10)}.txt`, buildUnmatchedTxt());
+      showToast('Downloaded unmatched .txt report', 'ok');
+    }
+    function copyUnmatchedList() {
+      const ta = document.createElement('textarea');
+      ta.value = buildUnmatchedTxt(); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showToast('Unmatched list copied', 'ok');
+    }
+    function sendUnmatchedToClipboard() {
+      addTracksToClipboard(state.lastUnmatchedReport.unmatched.map(u => ({ title: u.title, artist: u.artist, album: u.album, source: 'local' })), 'local');
+      closeModal('unmatchedModal');
+      switchView('clipboard');
+    }
+
+    /* Parse multi-format files into Import Queue */
+    function parseTracksFromText(filename, text) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const tracks = [];
+      if (ext === 'json') {
+        const parsed = JSON.parse(text);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
+        for (const t of arr) tracks.push({ title: t.title || t.name || 'Untitled', artist: t.artist || '', album: t.album || '', isrc: t.isrc || '', uri: t.uri || '', durationMs: Number(t.durationMs) || 0 });
+      } else if (ext === 'csv') {
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(',');
+          const clean = c => String(c || '').replace(/^"|"$/g, '').replace(/""/g, '"').trim();
+          if (clean(cols[0])) tracks.push({ title: clean(cols[0]), artist: clean(cols[1]), album: clean(cols[2]), isrc: clean(cols[3]), uri: clean(cols[4]), durationMs: Number(clean(cols[5])) || 0 });
+        }
+      } else if (ext === 'xml') {
+        const doc = new DOMParser().parseFromString(text, 'text/xml');
+        doc.querySelectorAll('dict').forEach(d => {
+          const keys = Array.from(d.children);
+          let title = '', artist = '', album = '', dur = 0;
+          for (let i = 0; i < keys.length - 1; i++) {
+            if (keys[i].tagName !== 'key') continue;
+            const k = keys[i].textContent, v = keys[i + 1].textContent;
+            if (k === 'Name') title = v;
+            else if (k === 'Artist') artist = v;
+            else if (k === 'Album') album = v;
+            else if (k === 'Total Time') dur = Number(v) || 0;
+          }
+          if (title && artist) tracks.push({ title, artist, album, durationMs: dur });
+        });
+      } else {
+        for (const raw of text.split(/\r?\n/)) {
+          const line = raw.trim();
+          if (!line || line.startsWith('#EXTM3U')) continue;
+          let durationMs = 0, m = line;
+          if (line.startsWith('#EXTINF:')) {
+            const em = line.match(/^#EXTINF:(-?\d+),([\s\S]*)$/);
+            if (em) { if (Number(em[1]) > 0) durationMs = Number(em[1]) * 1000; m = em[2]; }
+          }
+          if (m.startsWith('#') || /^[a-z]+:\/\//i.test(m)) continue;
+          const parts = m.split(/\s+[—–-]\s+/);
+          tracks.push({ title: (parts[0] || m).trim(), artist: (parts[1] || '').trim(), album: '', durationMs });
+        }
+      }
+      return tracks;
+    }
+
+    async function handleImportFiles(fileList) {
+      const dest = document.getElementById('importDefaultDest').value;
+      for (const file of Array.from(fileList || [])) {
+        if (file.name.toLowerCase().endsWith('.zip') && window.JSZip) {
+          const zip = await JSZip.loadAsync(file);
+          let metaMap = {};
+          if (zip.files['playlists_metadata.json']) {
+            try {
+              const metaArr = JSON.parse(await zip.files['playlists_metadata.json'].async('text'));
+              for (const m of metaArr) metaMap[m.filename] = m;
+            } catch {}
+          }
+          for (const [fname, entry] of Object.entries(zip.files)) {
+            if (entry.dir || fname === 'playlists_metadata.json') continue;
+            const tracks = parseTracksFromText(fname, await entry.async('text'));
+            if (!tracks.length) continue;
+            const m = metaMap[fname] || {};
+            state.importQueue.push({
+              id: 'imp_' + Date.now() + Math.random().toString(36).slice(2, 5),
+              name: m.name || fname.replace(/\.[^.]+$/, ''),
+              description: m.description || `Imported from ${file.name}`,
+              isPublic: m.isPublic ?? true, destSource: dest, mode: 'create',
+              status: 'pending', error: '', tracks
+            });
+          }
+        } else {
+          const tracks = parseTracksFromText(file.name, await file.text());
+          state.importQueue.push({
+            id: 'imp_' + Date.now() + Math.random().toString(36).slice(2, 5),
+            name: file.name.replace(/\.[^.]+$/, ''),
+            description: `Imported from ${file.name}`,
+            isPublic: true, destSource: dest, mode: 'create',
+            status: 'pending', error: '', tracks
+          });
+        }
+      }
+      renderImportQueue();
+      showToast(`Staged ${state.importQueue.length} playlist(s) in Import Queue`, 'ok');
+    }
+
+    function sendActiveToTransferQueue() {
+      const item = getActiveItem();
+      if (!item) return;
+      state.importQueue.push({
+        id: 'imp_' + Date.now(),
+        name: item.name, description: item.description || '',
+        isPublic: !!item.isPublic, destSource: document.getElementById('importDefaultDest').value,
+        mode: 'create', status: 'pending', error: '',
+        tracks: [...(state.tracksCache[item.uid] || [])]
+      });
+      renderImportQueue();
+      switchView('import');
+      showToast(`Staged "${item.name}" for transfer`, 'ok');
+    }
+
+    function openStageFromLibraryModal() {
+      state.stageLibSelected.clear();
+      document.getElementById('stageLibList').innerHTML = state.items.map(it => `
+        <label class="target-row">
+          <input type="checkbox" onchange="if(this.checked) state.stageLibSelected.add('${escHtml(it.uid)}'); else state.stageLibSelected.delete('${escHtml(it.uid)}');" />
+          ${getSourceLogoSVG(it.source, 15)}
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:13px;">${escHtml(it.name)}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${it.trackCount} tracks</div>
+          </div>
+        </label>
+      `).join('');
+      document.getElementById('stageLibModal').classList.add('open');
+    }
+
+    async function confirmStageFromLibrary() {
+      const dest = document.getElementById('importDefaultDest').value;
+      for (const uid of state.stageLibSelected) {
+        const it = state.items.find(i => i.uid === uid);
+        if (!it) continue;
+        const tracks = await ensureTracksLoaded(it);
+        state.importQueue.push({
+          id: 'imp_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          name: it.name, description: it.description || '',
+          isPublic: !!it.isPublic, destSource: dest, mode: 'create',
+          status: 'pending', error: '', tracks: [...tracks]
+        });
+      }
+      closeModal('stageLibModal');
+      renderImportQueue();
+      showToast('Added selected library items to Transfer Queue', 'ok');
+    }
+
+    function applyDefaultImportDest() {
+      const dest = document.getElementById('importDefaultDest').value;
+      for (const q of state.importQueue) if (q.status === 'pending') q.destSource = dest;
+      renderImportQueue();
+    }
+    function setAllStagedPublic(val) {
+      for (const q of state.importQueue) q.isPublic = val;
+      renderImportQueue();
+    }
+
+    function renderImportQueue() {
+      const n = state.importQueue.length;
+      const badge = document.getElementById('headerImportBadge');
+      badge.style.display = n ? 'inline-block' : 'none';
+      badge.textContent = n;
+      document.getElementById('btnRunImportAll').textContent = `Import All (${n})`;
+      const failedCount = state.importQueue.filter(q => q.status === 'failed').length;
+      document.getElementById('btnRetryFailedImports').style.display = failedCount ? 'inline-flex' : 'none';
+
+      const el = document.getElementById('importQueueList');
+      if (!n) {
+        el.innerHTML = `<div style="padding:28px;text-align:center;color:var(--text-muted);font-size:13.5px;">No playlists staged yet. Drop files above or click <strong>Stage from My Library</strong>.</div>`;
+        return;
+      }
+      el.innerHTML = state.importQueue.map((q, idx) => {
+        const dur = fmtTotalDuration(calcTracksDurationMs(q.tracks));
+        return `
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="mono" style="font-size:12px;color:var(--text-muted);">#${idx + 1}</span>
+                <span class="status-pill ${q.status}">${q.status}</span>
+                <span class="mono" style="font-size:12px;color:var(--text-secondary);">${q.tracks.length} tracks${dur ? ` · ${dur}` : ''}</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select class="select" style="width:auto;padding:5px 10px;font-size:12px;" onchange="state.importQueue[${idx}].destSource=this.value;">
+                  ${['spotify','ytmusic','youtube','apple','local'].map(s => `<option value="${s}" ${q.destSource===s?'selected':''}>${s.toUpperCase()}</option>`).join('')}
+                </select>
+                <button class="btn btn-xs ${q.isPublic?'active':''}" onclick="state.importQueue[${idx}].isPublic=!state.importQueue[${idx}].isPublic; renderImportQueue();">${q.isPublic ? 'Public' : 'Private'}</button>
+                <button class="btn btn-xs btn-danger" onclick="state.importQueue.splice(${idx},1); renderImportQueue();">Remove</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;">
+              <input class="input" value="${escHtml(q.name)}" placeholder="Playlist Name" oninput="state.importQueue[${idx}].name=this.value" />
+              <input class="input" value="${escHtml(q.description)}" placeholder="Description" oninput="state.importQueue[${idx}].description=this.value" />
+            </div>
+            ${q.error ? `<div style="font-size:12px;color:var(--danger);">${escHtml(q.error)}</div>` : ''}
+            <details>
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-secondary);">Preview Tracks (${q.tracks.length})</summary>
+              <div style="margin-top:8px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+                ${q.tracks.map((t, ti) => `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;background:var(--bg-card);font-size:12px;">
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(t.title)} — <span style="color:var(--text-secondary);">${escHtml(t.artist)}</span></span>
+                    <button class="icon-subtle" onclick="state.importQueue[${idx}].tracks.splice(${ti},1); renderImportQueue();">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function runImportQueue(onlyFailed = false) {
+      const targets = state.importQueue.filter(q => onlyFailed ? q.status === 'failed' : q.status !== 'done');
+      if (!targets.length) return showToast('Nothing to import', 'info');
+      let totalMatched = 0;
+      const allUnmatched = [];
+      for (const q of targets) {
+        q.status = 'importing'; q.error = '';
+        renderImportQueue();
+        try {
+          const isDemoDest = (q.destSource !== 'local' && !isSourceConnected(q.destSource));
+          const { matched, unmatched } = await resolveTracksForDestination(q.tracks, q.destSource, q.name, isDemoDest);
+          await createDestinationPlaylist(q.destSource, q.name, q.description, q.isPublic, matched, isDemoDest);
+          totalMatched += matched.length;
+          allUnmatched.push(...unmatched);
+          q.status = 'done';
+        } catch (e) {
+          q.status = 'failed'; q.error = e.message;
+        }
+        renderImportQueue();
+      }
+      if (allUnmatched.length) showUnmatchedReport(totalMatched, allUnmatched);
+      else showToast(`Imported ${targets.length} playlist(s) (${totalMatched} tracks matched)`, 'ok');
+    }
+
+    /* ==========================================================================
+       10. PART 2 — BATCH METADATA EDITOR
+       ========================================================================== */
+    function renderBatchEditor() {
+      const listEl = document.getElementById('batchEditorList');
+      if (!listEl) return;
+      const q = (document.getElementById('batchSearch')?.value || '').trim().toLowerCase();
+      const srcF = document.getElementById('batchSourceFilter')?.value || 'all';
+      const owned = state.items.filter(i => i.type === 'playlist' && i.isOwned && (srcF === 'all' || i.source === srcF) && (!q || i.name.toLowerCase().includes(q)));
+
+      if (!owned.length) {
+        listEl.innerHTML = `<div style="padding:32px;text-align:center;color:var(--text-muted);font-size:13.5px;">No owned playlists available to edit.</div>`;
+      } else {
+        listEl.innerHTML = owned.map(it => {
+          const d = state.batchDrafts[it.uid] || { name: it.name, description: it.description || '', isPublic: !!it.isPublic };
+          const dirty = d.name !== it.name || d.description !== (it.description || '') || d.isPublic !== !!it.isPublic;
+          return `
+            <div class="batch-row ${dirty ? 'dirty' : ''}">
+              <div style="display:grid;place-items:center;">${getSourceLogoSVG(it.source, 18)}</div>
+              <input class="input" value="${escHtml(d.name)}" oninput="updateBatchDraft('${escHtml(it.uid)}','name',this.value)" />
+              <input class="input" value="${escHtml(d.description)}" placeholder="Description..." oninput="updateBatchDraft('${escHtml(it.uid)}','description',this.value)" />
+              <button class="btn btn-sm ${d.isPublic ? 'active' : ''}" onclick="updateBatchDraft('${escHtml(it.uid)}','isPublic',${!d.isPublic}); renderBatchEditor();">${d.isPublic ? 'Public' : 'Private'}</button>
+              <button class="btn btn-xs" ${dirty ? '' : 'disabled'} onclick="delete state.batchDrafts['${escHtml(it.uid)}']; renderBatchEditor();">Undo</button>
+            </div>
+          `;
+        }).join('');
+      }
+      updateBatchStickyBar();
+    }
+
+    function updateBatchDraft(uid, field, val) {
+      const it = state.items.find(i => i.uid === uid);
+      if (!it) return;
+      if (!state.batchDrafts[uid]) state.batchDrafts[uid] = { name: it.name, description: it.description || '', isPublic: !!it.isPublic };
+      state.batchDrafts[uid][field] = val;
+      updateBatchStickyBar();
+    }
+
+    function getDirtyBatchEntries() {
+      return Object.entries(state.batchDrafts).filter(([uid, d]) => {
+        const it = state.items.find(i => i.uid === uid);
+        return it && (d.name !== it.name || d.description !== (it.description || '') || d.isPublic !== !!it.isPublic);
+      });
+    }
+
+    function updateBatchStickyBar() {
+      const dirty = getDirtyBatchEntries();
+      const bar = document.getElementById('batchStickyBar');
+      bar.style.display = dirty.length ? 'flex' : 'none';
+      document.getElementById('batchDirtyLabel').textContent = `${dirty.length} unsaved change${dirty.length === 1 ? '' : 's'}`;
+      document.getElementById('btnBatchSaveAll').textContent = `Save All Changes (${dirty.length})`;
+    }
+
+    function resetAllBatchDrafts() {
+      state.batchDrafts = {};
+      renderBatchEditor();
+    }
+
+    async function saveAllBatchChanges() {
+      const dirty = getDirtyBatchEntries();
+      if (!dirty.length) return;
+      let saved = 0;
+      for (const [uid, d] of dirty) {
+        const it = state.items.find(i => i.uid === uid);
+        if (!it) continue;
+        try {
+          if (it.source === 'spotify' && !it.isDemo && state.auth.spotify.token) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${it.id}`, {
+              method: 'PUT', body: JSON.stringify({ name: d.name, description: d.description.replace(/\r?\n/g, ' '), public: d.isPublic })
+            });
+          }
+          it.name = d.name; it.description = d.description; it.isPublic = d.isPublic;
+          delete state.batchDrafts[uid];
+          saved++;
+        } catch (e) { showToast(`Failed updating "${it.name}": ${e.message}`, 'err'); }
+      }
+      saveLocalVault();
+      renderSidebar();
+      if (state.activeUid) renderHero(getActiveItem());
+      renderBatchEditor();
+      showToast(`Saved ${saved} playlist${saved === 1 ? '' : 's'}`, 'ok');
+    }
+
+    /* ==========================================================================
+       11. METADATA MODAL, EXPORTS, NAVIGATION & INIT
+       ========================================================================== */
+    function openEditMetaModal() {
+      const item = getActiveItem();
+      if (!item || item.type !== 'playlist') return showToast('Select an editable playlist', 'warn');
+      document.getElementById('editMetaName').value = item.name;
+      document.getElementById('editMetaDesc').value = item.description || '';
+      document.getElementById('editMetaPublic').checked = !!item.isPublic;
+      document.getElementById('editMetaModal').classList.add('open');
+    }
+    async function saveEditedMeta() {
+      const item = getActiveItem();
+      if (!item) return;
+      const name = document.getElementById('editMetaName').value.trim();
+      const desc = document.getElementById('editMetaDesc').value.trim();
+      const isPublic = document.getElementById('editMetaPublic').checked;
+      if (!name) return showToast('Playlist name cannot be empty', 'warn');
+      try {
+        if (item.source === 'spotify' && !item.isDemo) {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${item.id}`, {
+            method: 'PUT', body: JSON.stringify({ name, description: desc.replace(/\r?\n/g, ' '), public: isPublic })
+          });
+        }
+        item.name = name; item.description = desc; item.isPublic = isPublic;
+        if (item.source === 'local' && !item.isDemo) saveLocalVault();
+        closeModal('editMetaModal');
+        renderHero(item);
+        renderSidebar();
+        renderBatchEditor();
+        showToast('Playlist details updated', 'ok');
+      } catch (e) { showToast('Update failed: ' + e.message, 'err'); }
+    }
+
+    function triggerDownload(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function buildCsv(tracks) {
+      return ['Title,Artist,Album,ISRC,URI,DurationMs', ...tracks.map(t =>
+        [t.title, t.artist, t.album, t.isrc || '', t.uri || '', t.durationMs || 0].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')
+      )].join('\n');
+    }
+    function buildM3u8(tracks) {
+      return ['#EXTM3U', ...tracks.map(t => `#EXTINF:${Math.round((t.durationMs || 0) / 1000)},${t.artist} - ${t.title}`)].join('\n');
+    }
+    async function exportTracksBundle(name, tracks, fmt) {
+      const safe = name.replace(/[^a-z0-9_-]+/gi, '_') || 'playlist';
+      if (fmt === 'csv') return triggerDownload(`${safe}.csv`, buildCsv(tracks), 'text/csv;charset=utf-8');
+      if (fmt === 'json') return triggerDownload(`${safe}.json`, JSON.stringify({ name, tracks }, null, 2), 'application/json');
+      if (fmt === 'm3u8') return triggerDownload(`${safe}.m3u8`, buildM3u8(tracks), 'audio/x-mpegurl');
+      if (fmt === 'txt') return triggerDownload(`${safe}.txt`, tracks.map(t => `${t.title} — ${t.artist}`).join('\n'));
+      if (fmt === 'zip') {
+        if (!window.JSZip) return showToast('JSZip unavailable offline — try CSV or JSON', 'warn');
+        const zip = new JSZip();
+        zip.file(`${safe}.csv`, buildCsv(tracks));
+        zip.file(`${safe}.json`, JSON.stringify({ name, tracks }, null, 2));
+        triggerDownload(`${safe}.zip`, await zip.generateAsync({ type: 'blob' }), 'application/zip');
+      }
+    }
+    function exportActive(fmt) {
+      const item = getActiveItem();
+      if (item) { exportTracksBundle(item.name, state.tracksCache[item.uid] || [], fmt); showToast(`Exported ${fmt.toUpperCase()}`, 'ok'); }
+    }
+    function exportClipboard(fmt) {
+      if (!state.clipboard.length) return showToast('Clipboard is empty', 'warn');
+      exportTracksBundle('CrateSync_Clipboard', state.clipboard, fmt);
+      showToast(`Exported Clipboard (${fmt.toUpperCase()})`, 'ok');
+    }
+    async function exportUidsZip(uids, zipName = 'CrateSync_Backup.zip') {
+      if (!window.JSZip) return showToast('JSZip unavailable offline', 'warn');
+      const zip = new JSZip();
+      const meta = [];
+      for (const uid of uids) {
+        const it = state.items.find(i => i.uid === uid);
+        if (!it) continue;
+        const tracks = await ensureTracksLoaded(it);
+        const fname = `${it.name.replace(/[^a-z0-9_-]+/gi, '_')}.csv`;
+        zip.file(fname, buildCsv(tracks));
+        meta.push({ filename: fname, name: it.name, description: it.description, isPublic: it.isPublic, source: it.source });
+      }
+      zip.file('playlists_metadata.json', JSON.stringify(meta, null, 2));
+      triggerDownload(zipName, await zip.generateAsync({ type: 'blob' }), 'application/zip');
+      showToast('Backup ZIP downloaded', 'ok');
+    }
+    function exportSelectedPlaylistsZip() { if (state.selectedUids.size) exportUidsZip([...state.selectedUids]); }
+
+    function switchView(view) {
+      state.view = view;
+      const map = { library: 'Library', clipboard: 'Clipboard', import: 'Import', batch: 'Batch' };
+      for (const [k, cap] of Object.entries(map)) {
+        document.getElementById('view' + cap)?.classList.toggle('active', k === view);
+        document.getElementById('tab' + cap)?.classList.toggle('active', k === view);
+        document.getElementById('mobTab' + cap)?.classList.toggle('active', k === view);
+      }
+      if (view === 'clipboard') renderClipboardView();
+      if (view === 'import') renderImportQueue();
+      if (view === 'batch') renderBatchEditor();
+      updateClipboardBadges();
+    }
+
+    function openSourcesModal() { loadSavedConfig(); document.getElementById('sourcesModal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+    function copyField(id) { const el = document.getElementById(id); el.select(); document.execCommand('copy'); showToast('Copied to clipboard', 'ok'); }
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      document.getElementById('themeBtn').textContent = t === 'dark' ? 'Light' : 'Dark';
+      localStorage.setItem(STORAGE.THEME, t);
+    }
+    function toggleTheme() { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+
+    function setSidebarWidth(px) {
+      const maxW = Math.floor(window.innerWidth * 0.72);
+      const clamped = Math.max(260, Math.min(maxW, px));
+      document.documentElement.style.setProperty('--sidebar-w', `${clamped}px`);
+      document.getElementById('libSidebar').classList.toggle('sidebar-wide', clamped > 460);
+      localStorage.setItem(STORAGE.SIDEBAR_W, String(clamped));
+    }
+    function toggleSidebarExpand() {
+      const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w'), 10) || 360;
+      setSidebarWidth(cur > 460 ? 360 : Math.min(560, Math.floor(window.innerWidth * 0.52)));
+    }
+    function initSidebarResizer() {
+      const handle = document.getElementById('sidebarResizer');
+      let dragging = false;
+      handle.addEventListener('pointerdown', e => { dragging = true; handle.classList.add('dragging'); handle.setPointerCapture(e.pointerId); });
+      handle.addEventListener('pointermove', e => { if (dragging) setSidebarWidth(e.clientX); });
+      handle.addEventListener('pointerup', () => { dragging = false; handle.classList.remove('dragging'); });
+      handle.addEventListener('dblclick', () => setSidebarWidth(360));
+      setSidebarWidth(parseInt(localStorage.getItem(STORAGE.SIDEBAR_W) || '360', 10));
+    }
+    function initDropzone() {
+      const dz = document.getElementById('importDropzone');
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleImportFiles(e.dataTransfer.files); });
+    }
+
+    document.addEventListener('click', e => { if (!e.target.closest('.dropdown-wrap')) closeActionsMenu(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeActionsMenu();
+        ['sourcesModal', 'editMetaModal', 'deleteModal', 'stageLibModal', 'unmatchedModal'].forEach(closeModal);
+      }
+    });
+
+    window.onload = async function () {
+      applyPhoneSetupHash();
+      applyTheme(localStorage.getItem(STORAGE.THEME) || 'dark');
+      document.getElementById('srcHeadSpotify').innerHTML = `${getSourceLogoSVG('spotify', 16)}<span>Spotify (OAuth 2.0 PKCE)</span>`;
+      document.getElementById('srcHeadYoutube').innerHTML = `${getSourceLogoSVG('ytmusic', 16)}${getSourceLogoSVG('youtube', 16)}<span>YouTube Music &amp; YouTube</span>`;
+      document.getElementById('srcHeadApple').innerHTML = `${getSourceLogoSVG('apple', 16)}<span>Apple Music (MusicKit v3)</span>`;
+      initSidebarResizer();
+      initDropzone();
+      renderSourceChips();
+      loadLocalVault();
+      renderSidebar();
+      renderImportQueue();
+      renderBatchEditor();
+      updateClipboardBadges();
+      await handleSpotifyCallback();
+    };
+  </script>
+</body>
+</html
