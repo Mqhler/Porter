@@ -379,10 +379,11 @@
     }
     .clip-btn:hover { border-color: var(--accent); color: var(--accent); }
     .clip-btn.clipped { background: var(--accent); color: #0C0C0E; border-color: transparent; }
+    .clip-btn.clipped:hover { background: var(--btn-pri-bg); color: var(--btn-pri-text); }
     .del-track-btn {
       appearance: none; width: 34px; height: 34px; border-radius: 999px; border: 1px solid transparent;
-      background: transparent; color: var(--text-muted); cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
+      background: transparent; color: var(--text-secondary); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; transition: all 0.14s ease;
     }
     .del-track-btn:hover { background: var(--danger-soft); color: var(--danger); }
 
@@ -487,14 +488,25 @@
     /* Toast */
     .toast-stack {
       position: fixed; top: 76px; right: 20px; z-index: 80;
-      display: flex; flex-direction: column; gap: 8px; max-width: 400px; pointer-events: none;
+      display: flex; flex-direction: column; gap: 8px; max-width: 390px; pointer-events: none;
     }
     .toast {
       pointer-events: auto; background: var(--bg-panel); color: var(--text-primary);
       border: 1px solid var(--border-strong); border-left: 4px solid var(--accent);
-      border-radius: 12px; padding: 12px 16px; font-size: 13.5px; font-weight: 600;
-      box-shadow: var(--shadow-lg); animation: toastIn 0.2s ease;
+      border-radius: 12px; padding: 10px 10px 10px 14px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-lg); animation: toastIn 0.18s ease;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      touch-action: pan-y; user-select: none; cursor: grab; will-change: transform, opacity;
     }
+    .toast.dragging { cursor: grabbing; transition: none !important; }
+    .toast-msg { flex: 1; min-width: 0; line-height: 1.35; }
+    .toast-close {
+      appearance: none; border: none; background: transparent; color: var(--text-muted);
+      width: 26px; height: 26px; border-radius: 999px; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .toast-close:hover { background: var(--btn-sec-hover); color: var(--text-primary); }
     .toast.success { border-left-color: var(--success); }
     .toast.error { border-left-color: var(--danger); }
     .toast.warn { border-left-color: var(--warn); }
@@ -802,6 +814,7 @@
                     <div style="display:flex;flex-wrap:wrap;gap:8px;">
                       <button id="btnShowSkippedDups" class="btn btn-sm hidden" onclick="toggleSkippedDupsResult()">Show skipped duplicates (0)</button>
                       <button id="btnAppendOpenUnmatched" class="btn btn-accent btn-sm hidden" onclick="openUnmatchedModal()">View Unmatched Report</button>
+                      <button class="btn btn-sm" onclick="clearClipboard()">Clear Clipboard</button>
                     </div>
                     <div id="appendSkippedListBox" class="dup-list-box hidden"></div>
                   </div>
@@ -1291,13 +1304,109 @@
       const s = Math.floor(ms / 1000);
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
+    function dismissToast(div, dir = 1) {
+      if (!div || div.dataset.dismissing === '1') return;
+      div.dataset.dismissing = '1';
+      if (div._toastTimer) { clearTimeout(div._toastTimer); div._toastTimer = null; }
+      div.classList.remove('dragging');
+      div.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+      div.style.transform = `translateX(${dir * 120}px)`;
+      div.style.opacity = '0';
+      setTimeout(() => div.remove(), 190);
+    }
+
     function showToast(msg, type = 'info') {
       const stack = document.getElementById('toastStack');
+      // Keep stack uncluttered (max 3 visible at a time)
+      while (stack.children.length >= 3) {
+        dismissToast(stack.firstElementChild, 1);
+      }
+
       const div = document.createElement('div');
       div.className = `toast ${type}`;
-      div.textContent = msg;
+      div.setAttribute('role', 'status');
+
+      const span = document.createElement('span');
+      span.className = 'toast-msg';
+      span.textContent = msg;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'toast-close';
+      closeBtn.setAttribute('aria-label', 'Dismiss notification');
+      closeBtn.textContent = '✕';
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dismissToast(div, 1);
+      });
+
+      div.appendChild(span);
+      div.appendChild(closeBtn);
       stack.appendChild(div);
-      setTimeout(() => { div.style.opacity = '0'; div.style.transition = 'opacity 0.25s'; setTimeout(() => div.remove(), 260); }, 3800);
+
+      const duration = (type === 'error' || type === 'warn') ? 2800 : 2100;
+      const startTimer = (ms = duration) => {
+        if (div._toastTimer) clearTimeout(div._toastTimer);
+        div._toastTimer = setTimeout(() => dismissToast(div, 1), ms);
+      };
+      startTimer();
+
+      div.addEventListener('mouseenter', () => {
+        if (div._toastTimer) { clearTimeout(div._toastTimer); div._toastTimer = null; }
+      });
+      div.addEventListener('mouseleave', () => {
+        if (!div.classList.contains('dragging') && div.dataset.dismissing !== '1') startTimer(1200);
+      });
+
+      // Swipe-to-dismiss (touch + mouse via Pointer Events)
+      let startX = 0, startTime = 0, dx = 0, tracking = false, swiping = false;
+      div.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.toast-close')) return;
+        tracking = true;
+        swiping = false;
+        startX = e.clientX;
+        startTime = Date.now();
+        dx = 0;
+        if (div._toastTimer) { clearTimeout(div._toastTimer); div._toastTimer = null; }
+      });
+
+      div.addEventListener('pointermove', (e) => {
+        if (!tracking) return;
+        dx = e.clientX - startX;
+        if (!swiping && Math.abs(dx) > 6) {
+          swiping = true;
+          div.classList.add('dragging');
+          try { div.setPointerCapture(e.pointerId); } catch {}
+        }
+        if (swiping) {
+          div.style.transform = `translateX(${dx}px)`;
+          div.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 160));
+        }
+      });
+
+      const finishSwipe = (e) => {
+        if (!tracking) return;
+        tracking = false;
+        if (swiping) {
+          if (e && div.hasPointerCapture(e.pointerId)) {
+            try { div.releasePointerCapture(e.pointerId); } catch {}
+          }
+          const elapsed = Math.max(1, Date.now() - startTime);
+          const velocity = Math.abs(dx) / elapsed;
+          if (Math.abs(dx) >= 60 || (Math.abs(dx) >= 28 && velocity > 0.35)) {
+            dismissToast(div, dx >= 0 ? 1 : -1);
+            return;
+          }
+          div.classList.remove('dragging');
+          div.style.transition = 'transform 0.16s ease, opacity 0.16s ease';
+          div.style.transform = 'translateX(0)';
+          div.style.opacity = '1';
+        }
+        if (div.dataset.dismissing !== '1') startTimer(1400);
+      };
+
+      div.addEventListener('pointerup', finishSwipe);
+      div.addEventListener('pointercancel', finishSwipe);
     }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function copyText(str, okMsg = 'Copied to clipboard') {
@@ -1768,16 +1877,18 @@
 
     async function fetchSpotifyLibrary() {
       const list = [];
+      const myId = String(state.connections.spotify.userId || '').toLowerCase();
       let next = 'https://api.spotify.com/v1/me/playlists?limit=50';
       while (next) {
         const data = await spotifyFetch(next);
         for (const p of (data?.items || [])) {
           if (!p) continue;
+          const ownerId = String(p.owner?.id || '').toLowerCase();
           list.push({
             uid: `spotify:playlist:${p.id}`, id: p.id, source: 'spotify', type: 'playlist',
             name: p.name || 'Untitled', description: p.description || '',
             owner: p.owner?.display_name || p.owner?.id || 'Spotify',
-            isOwned: p.owner?.id === state.connections.spotify.userId || Boolean(p.collaborative),
+            isOwned: (myId && ownerId === myId) || Boolean(p.collaborative),
             isPublic: Boolean(p.public), trackCount: p.items?.total ?? p.tracks?.total ?? 0,
             coverUrl: p.images?.[0]?.url || null, snapshotId: p.snapshot_id || null
           });
@@ -1831,8 +1942,9 @@
         for (const entry of (d?.items || [])) {
           const t = entry?.item || entry?.track;
           if (!t) continue;
+          const resolvedUri = t.uri || (t.id ? `spotify:${t.type || 'track'}:${t.id}` : '');
           tracks.push({
-            uid: `sp:${t.id || Math.random()}`, id: t.id || '', uri: t.uri || '',
+            uid: `sp:${t.id || Math.random()}`, id: t.id || '', uri: resolvedUri,
             isrc: t.external_ids?.isrc || '', title: t.name || 'Unknown',
             artist: (t.artists || []).map(a => a.name).join(', '),
             album: t.album?.name || '', durationMs: t.duration_ms || 0,
@@ -1844,12 +1956,33 @@
       return tracks;
     }
 
+    async function spotifyRemoveItems(playlistId, uris) {
+      for (let i = 0; i < uris.length; i += 100) {
+        const chunk = uris.slice(i, i + 100);
+        try {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, {
+            method: 'DELETE',
+            body: JSON.stringify({ items: chunk.map(uri => ({ uri })) })
+          });
+        } catch (e) {
+          if (e.status === 400 || e.status === 404 || e.status === 405) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+              method: 'DELETE',
+              body: JSON.stringify({ tracks: chunk.map(uri => ({ uri })) })
+            });
+          } else {
+            throw e;
+          }
+        }
+      }
+    }
+
     async function spotifyReplaceItems(playlistId, uris) {
       const first = uris.slice(0, 100);
       try {
         await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, { method: 'PUT', body: JSON.stringify({ uris: first }) });
       } catch (e) {
-        if (e.status === 404 || e.status === 405) {
+        if (e.status === 400 || e.status === 404 || e.status === 405) {
           await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks`, { method: 'PUT', body: JSON.stringify({ uris: first }) });
         } else throw e;
       }
@@ -2534,11 +2667,11 @@
               </div>
             ` : `
               <div class="track-actions-cell">
-                <button class="clip-btn ${clipped ? 'clipped' : ''}" onclick="event.stopPropagation(); toggleClipSingleTrack(${idx})" title="${clipped ? 'In Clipboard' : 'Add to Clipboard'}">
+                <button class="clip-btn ${clipped ? 'clipped' : ''}" aria-pressed="${clipped}" onclick="event.stopPropagation(); toggleClipSingleTrack(${idx})" title="${clipped ? 'Remove from Clipboard' : 'Add to Clipboard'}">
                   ${clipped ? '✓' : '+'}
                 </button>
                 ${canDel ? `
-                  <button class="del-track-btn" onclick="event.stopPropagation(); deleteTracksFromActive([${idx}])" title="Remove track from playlist">
+                  <button class="del-track-btn" onclick="event.stopPropagation(); deleteTracksFromActive([${idx}])" title="Remove track from playlist" aria-label="Remove track from playlist">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
                   </button>
                 ` : ''}
@@ -2635,6 +2768,13 @@
             const uris = state.arrangeDraft.filter(t => t.uri && !t.uri.startsWith('spotify:local:')).map(t => t.uri);
             await spotifyReplaceItems(item.id, uris);
           } else if (item.source === 'youtube' || item.source === 'ytmusic') {
+            const prev = state.tracksCache[item.uid] || [];
+            const keptIds = new Set(state.arrangeDraft.map(t => t.playlistItemId).filter(Boolean));
+            for (const oldTr of prev) {
+              if (oldTr.playlistItemId && !keptIds.has(oldTr.playlistItemId)) {
+                await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(oldTr.playlistItemId)}`, { method: 'DELETE' });
+              }
+            }
             for (let i = 0; i < state.arrangeDraft.length; i++) {
               const tr = state.arrangeDraft[i];
               if (tr.playlistItemId && tr.youtubeVideoId) {
@@ -2657,8 +2797,6 @@
     async function removeSelectedTracksFromPlaylist() {
       const idxs = Array.from(state.selectedTrackIndices);
       await deleteTracksFromActive(idxs);
-      state.selectedTrackIndices.clear();
-      updateSelectedTracksBanner();
     }
 
     async function deleteTracksFromActive(indices) {
@@ -2678,18 +2816,43 @@
       try {
         if (!state.demoMode && !item.isDemo) {
           if (item.source === 'spotify') {
-            const uris = remaining.filter(t => t.uri && !t.uri.startsWith('spotify:local:')).map(t => t.uri);
-            await spotifyReplaceItems(item.id, uris);
+            const remainingUris = remaining.filter(t => t.uri && !t.uri.startsWith('spotify:local:')).map(t => t.uri);
+            const remainingUriSet = new Set(remainingUris);
+            const removedUris = removed.filter(t => t.uri && !t.uri.startsWith('spotify:local:')).map(t => t.uri);
+            const hasKeptDuplicate = removedUris.some(u => remainingUriSet.has(u));
+
+            if (removedUris.length && !hasKeptDuplicate) {
+              try {
+                await spotifyRemoveItems(item.id, removedUris);
+              } catch {
+                await spotifyReplaceItems(item.id, remainingUris);
+              }
+            } else {
+              await spotifyReplaceItems(item.id, remainingUris);
+            }
           } else if (item.source === 'youtube' || item.source === 'ytmusic') {
+            let freshList = null;
             for (const r of removed) {
-              if (r.playlistItemId) await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(r.playlistItemId)}`, { method: 'DELETE' });
+              let piId = r.playlistItemId;
+              if (!piId && r.youtubeVideoId) {
+                if (!freshList) freshList = await fetchYoutubeTracks(item);
+                const match = freshList.find(f => f.youtubeVideoId === r.youtubeVideoId && f.playlistItemId);
+                if (match) { piId = match.playlistItemId; match.playlistItemId = ''; }
+              }
+              if (piId) {
+                await youtubeFetch(`https://www.googleapis.com/youtube/v3/playlistItems?id=${encodeURIComponent(piId)}`, { method: 'DELETE' });
+              }
             }
           }
         }
         state.tracksCache[item.uid] = remaining;
+        if (state.arrangeMode) state.arrangeDraft = [...remaining];
         item.trackCount = remaining.length;
+        state.selectedTrackIndices.clear();
+        updateSelectedTracksBanner();
         if (item.source === 'local' && !item.isDemo) saveLocalVault();
         renderHero(item); renderSidebar(); renderTracklist();
+        if (state.tab === 'clipboard' || state.appendTargetUid === item.uid) scanAppendDuplicates();
         showToast(`Removed ${removed.length} track${removed.length === 1 ? '' : 's'}`, 'success');
       } catch (e) { showToast(`Remove failed: ${e.message}`, 'error'); }
     }
@@ -2741,33 +2904,56 @@
         const tKeys = trackMatchKeys(t);
         if (tKeys.some(k => existingKeys.has(k))) {
           skipped++;
-          skippedNames.push(`${t.title} — ${t.artist || 'Unknown'}`);
-        } else {
-          tKeys.forEach(k => existingKeys.add(k));
-          state.clipboard.push({ ...t });
-          added++;
+          skippedNames.push(t.title);
+          continue;
         }
+        state.clipboard.push({ ...t });
+        tKeys.forEach(k => existingKeys.add(k));
+        added++;
       }
+
+      if (added > 0) {
+        state.lastAppendResult = null;
+        const resBanner = document.getElementById('appendResultBanner');
+        if (resBanner) resBanner.classList.add('hidden');
+      }
+
       saveClipboard();
       if (state.tab === 'library') renderTracklist();
       if (state.tab === 'clipboard') renderClipboardView();
 
-      if (tracks.length === 1 && skipped === 1) {
-        showToast(`Already in Clipboard (skipped): ${skippedNames[0]}`, 'warn');
-      } else if (added > 0 && skipped > 0) {
-        showToast(`Added ${added} song${added === 1 ? '' : 's'} · ${skipped} duplicate${skipped === 1 ? '' : 's'} already in Clipboard skipped`, 'warn');
+      if (added > 0 && skipped > 0) {
+        showToast(`Added ${added} to Clipboard · Skipped ${skipped} duplicate(s)`, 'warn');
       } else if (added > 0) {
-        showToast(`Added ${added} song${added === 1 ? '' : 's'} to Clipboard`, 'success');
+        showToast(`Added ${added} track${added === 1 ? '' : 's'} to Clipboard`, 'success');
       } else if (skipped > 0) {
-        showToast(`All ${skipped} song${skipped === 1 ? '' : 's'} already in Clipboard (skipped)`, 'warn');
+        showToast(`Already in Clipboard (${skippedNames.slice(0, 2).join(', ')}${skipped > 2 ? '…' : ''})`, 'info');
       }
+    }
+
+    function removeTrackFromClipboard(t) {
+      const targetKeys = new Set(trackMatchKeys(t));
+      const before = state.clipboard.length;
+      state.clipboard = state.clipboard.filter(c => !trackMatchKeys(c).some(k => targetKeys.has(k)));
+      if (state.clipboard.length === before) return;
+      state.lastAppendResult = null;
+      const resBanner = document.getElementById('appendResultBanner');
+      if (resBanner) resBanner.classList.add('hidden');
+      saveClipboard();
+      if (state.tab === 'library') renderTracklist();
+      if (state.tab === 'clipboard') renderClipboardView();
+      showToast(`Removed "${t.title}" from Clipboard`);
     }
 
     function toggleClipSingleTrack(idx) {
       const list = state.tracksCache[state.activeUid] || [];
       const t = list[idx];
       if (!t) return;
-      addTracksToClipboard([t]);
+      if (isTrackInClipboard(t)) {
+        removeTrackFromClipboard(t);
+      } else {
+        addTracksToClipboard([t]);
+      }
     }
     function clipAllActiveTracks() {
       const list = state.tracksCache[state.activeUid] || [];
@@ -2807,6 +2993,9 @@
     }
     function removeClipTrack(idx) {
       state.clipboard.splice(idx, 1);
+      state.lastAppendResult = null;
+      const resBanner = document.getElementById('appendResultBanner');
+      if (resBanner) resBanner.classList.add('hidden');
       saveClipboard(); renderClipboardView();
     }
 
@@ -2893,6 +3082,10 @@
     }
 
     function selectAppendTarget(uid) {
+      if (state.appendTargetUid !== uid) {
+        state.lastAppendResult = null;
+        document.getElementById('appendResultBanner').classList.add('hidden');
+      }
       state.appendTargetUid = uid;
       renderAppendTargetPicker();
       scanAppendDuplicates();
@@ -2930,6 +3123,14 @@
           else unique.push(t);
         }
         state.appendScan = { targetUid: uid, targetName: target.name, duplicates, unique, loading: false };
+
+        // If we just appended to this exact target playlist, don't falsely warn that the newly added tracks are duplicates
+        if (state.lastAppendResult && state.lastAppendResult.targetUid === uid) {
+          notice.classList.add('hidden');
+          listBox.classList.add('hidden');
+          updateAppendButtonState();
+          return;
+        }
 
         notice.classList.remove('hidden');
         if (duplicates.length > 0) {
@@ -2971,6 +3172,12 @@
       if (loading) { btn.disabled = true; btn.textContent = 'Scanning for duplicates...'; return; }
 
       const shortName = targetName.length > 26 ? targetName.slice(0, 24) + '…' : targetName;
+      if (state.lastAppendResult && state.lastAppendResult.targetUid === state.appendTargetUid && unique.length === 0) {
+        btn.disabled = true;
+        btn.textContent = `Added to "${shortName}"`;
+        return;
+      }
+
       if (skip) {
         if (unique.length === 0) {
           btn.disabled = true;
@@ -3033,7 +3240,14 @@
         if (!state.demoMode && !target.isDemo) {
           if (target.source === 'spotify' && matchedIds.length) await spotifyAddItems(target.id, matchedIds);
           else if ((target.source === 'youtube' || target.source === 'ytmusic') && matchedIds.length) {
-            for (const vid of matchedIds) await youtubeFetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', { method: 'POST', body: JSON.stringify({ snippet: { playlistId: target.id, resourceId: { kind: 'youtube#video', videoId: vid } } }) });
+            for (let k = 0; k < matchedIds.length; k++) {
+              const vid = matchedIds[k];
+              const inserted = await youtubeFetch('https://www.googleapis.com/youtube/v3/playlistItems?part=snippet', {
+                method: 'POST',
+                body: JSON.stringify({ snippet: { playlistId: target.id, resourceId: { kind: 'youtube#video', videoId: vid } } })
+              });
+              if (inserted?.id && matchedTracks[k]) matchedTracks[k].playlistItemId = inserted.id;
+            }
           } else if (target.source === 'apple' && matchedIds.length) {
             await appleFetch(`/v1/me/library/playlists/${target.id}/tracks`, { method: 'POST', body: JSON.stringify({ data: matchedIds.map(id => ({ id, type: 'songs' })) }) });
           }
@@ -3043,6 +3257,14 @@
         state.tracksCache[target.uid] = [...existing, ...matchedTracks];
         target.trackCount = state.tracksCache[target.uid].length;
         if (target.source === 'local' && !target.isDemo) saveLocalVault();
+
+        state.lastAppendResult = {
+          targetUid: target.uid,
+          targetName: target.name,
+          addedCount: matchedTracks.length,
+          skippedCount: skippedDups.length,
+          unmatchedCount: unmatched.length
+        };
 
         // Persistent Append Result Summary Banner
         const banner = document.getElementById('appendResultBanner');
