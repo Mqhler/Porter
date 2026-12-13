@@ -1304,10 +1304,16 @@
       const s = Math.floor(ms / 1000);
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
-    function dismissToast(div, dir = 1) {
-      if (!div || div.dataset.dismissing === '1') return;
-      div.dataset.dismissing = '1';
+    function dismissToast(div, dir = 1, immediate = false) {
+      if (!div) return;
       if (div._toastTimer) { clearTimeout(div._toastTimer); div._toastTimer = null; }
+      if (immediate) {
+        div.dataset.dismissing = '1';
+        div.remove();
+        return;
+      }
+      if (div.dataset.dismissing === '1') return;
+      div.dataset.dismissing = '1';
       div.classList.remove('dragging');
       div.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
       div.style.transform = `translateX(${dir * 120}px)`;
@@ -1317,9 +1323,19 @@
 
     function showToast(msg, type = 'info') {
       const stack = document.getElementById('toastStack');
-      // Keep stack uncluttered (max 3 visible at a time)
-      while (stack.children.length >= 3) {
-        dismissToast(stack.firstElementChild, 1);
+      if (!stack) return;
+
+      // Dismiss excess active toasts using a bounded loop (never spin on animating-out nodes)
+      const activeToasts = Array.from(stack.children).filter(el => el.dataset.dismissing !== '1');
+      const excess = activeToasts.length - 2;
+      for (let i = 0; i < excess; i++) {
+        dismissToast(activeToasts[i], 1);
+      }
+
+      // Immediately prune oldest fading nodes during rapid clicks so the DOM stays small
+      const overflowNodes = stack.children.length - 5;
+      for (let i = 0; i < overflowNodes; i++) {
+        dismissToast(stack.firstElementChild, 1, true);
       }
 
       const div = document.createElement('div');
@@ -1438,7 +1454,7 @@
     function loadPins() { try { state.pinnedUids = new Set(JSON.parse(localStorage.getItem('cratesync_pins') || '[]')); } catch { state.pinnedUids = new Set(); } }
     function saveYtCatOverrides() { localStorage.setItem('cratesync_yt_cats', JSON.stringify(state.ytCatOverrides)); }
     function loadYtCatOverrides() { try { state.ytCatOverrides = JSON.parse(localStorage.getItem('cratesync_yt_cats') || '{}'); } catch { state.ytCatOverrides = {}; } }
-    function saveClipboard() { localStorage.setItem('cratesync_clipboard', JSON.stringify(state.clipboard)); updateClipboardBadges(); }
+    function saveClipboard() { try { localStorage.setItem('cratesync_clipboard', JSON.stringify(state.clipboard)); } catch {} updateClipboardBadges(); }
     function loadClipboard() { try { state.clipboard = JSON.parse(localStorage.getItem('cratesync_clipboard') || '[]'); } catch { state.clipboard = []; } updateClipboardBadges(); }
 
     function saveLocalVault() {
