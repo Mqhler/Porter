@@ -1123,10 +1123,10 @@
             <button class="btn btn-lg btn-primary" id="btnClipAppendRun" onclick="appendClipboardToPlaylist()" disabled>Select a Target Playlist</button>
           </div>
 
-          <!-- Create New Pane -->
+          <!-- Create New Playlist Pane -->
           <div id="clipPaneCreate" style="display:none;flex-direction:column;gap:12px;">
             <div class="field">
-              <label>Destination Platform</label>
+              <label>Destination Source</label>
               <select class="select" id="clipCreateSource">
                 <option value="local">Local Files Vault</option>
                 <option value="spotify">Spotify</option>
@@ -1137,42 +1137,47 @@
             </div>
             <div class="field">
               <label>Playlist Name</label>
-              <input class="input" id="clipCreateName" type="text" placeholder="My Curated Mix" />
+              <input class="input" id="clipCreateName" placeholder="e.g. Late Night Crate" />
             </div>
             <div class="field">
-              <label>Description</label>
-              <textarea class="textarea" id="clipCreateDesc" rows="2" placeholder="Created with CrateSync Clipboard"></textarea>
+              <label>Description (optional)</label>
+              <textarea class="textarea" id="clipCreateDesc" rows="3" placeholder="Notes about this mix…"></textarea>
             </div>
             <button class="btn btn-lg btn-primary" onclick="createPlaylistFromClipboard()">Create Playlist from Clipboard</button>
           </div>
 
           <!-- Export Pane -->
           <div id="clipPaneExport" style="display:none;flex-direction:column;gap:10px;">
-            <p style="font-size:13px;color:var(--text-2);line-height:1.5;">Export your staged Music Clipboard tracks to portable files.</p>
-            <button class="btn btn-primary" onclick="exportClipboardFormat('csv')">Download CSV (.csv)</button>
-            <button class="btn" onclick="exportClipboardFormat('json')">Download JSON (.json)</button>
-            <button class="btn" onclick="exportClipboardFormat('m3u8')">Download M3U8 (.m3u8)</button>
-            <button class="btn" onclick="exportClipboardFormat('txt')">Download Plain Text (.txt)</button>
+            <p style="font-size:12.5px;color:var(--text-2);line-height:1.45;">
+              Download your Music Clipboard tracks in lossless formats for backups or cross-platform imports.
+            </p>
+            <button class="btn btn-lg btn-primary" onclick="exportClipboardCSV()">Export as CSV (.csv)</button>
+            <button class="btn btn-lg" onclick="exportClipboardJSON()">Export as JSON (.json)</button>
+            <button class="btn btn-lg" onclick="exportClipboardM3U8()">Export as M3U8 (.m3u8)</button>
+            <button class="btn btn-lg" onclick="exportClipboardTxt()">Export as Plain Text (.txt)</button>
           </div>
         </aside>
       </section>
 
-      <!-- VIEW 3: IMPORT (Part 2 Hook Ready) -->
+      <!-- VIEW 3: IMPORT -->
       <section id="viewImport" class="view-pane">
         <div class="scroll-page">
           <div class="card">
             <h2 style="font-size:20px;font-weight:800;">Import &amp; Cross-Platform Transfer</h2>
             <p style="font-size:13.5px;color:var(--text-2);line-height:1.5;">
-              Import a <code>.csv</code>, <code>.json</code>, <code>.m3u8</code>, or <code>.txt</code> tracklist into <strong>Spotify</strong>, <strong>Local Vault</strong>, or your <strong>Music Clipboard</strong>. CSVs with Spotify URIs/URLs use an instant 1:1 fast-path; all other tracks use strict 1:1 matching (<code>limit=10</code>) with automatic unmatched <code>.txt</code> reports.
+              Select a <code>.csv</code>, <code>.json</code>, <code>.m3u8</code>, or <code>.txt</code> tracklist to import directly into your <strong>Music Clipboard</strong> or <strong>Local Vault</strong>.
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <input type="file" id="quickImportFile" accept=".csv,.json,.txt,.m3u8" class="input" style="max-width:340px;" />
-              <button class="btn btn-primary" onclick="runQuickImport('spotify')">Import to Spotify</button>
-              <button class="btn" onclick="runQuickImport('local')">Import to Local Vault</button>
-              <button class="btn" onclick="runQuickImport('clipboard')">Load into Clipboard</button>
+              <input type="file" id="quickImportFile" accept=".csv,.json,.txt,.m3u8" multiple class="input" style="max-width:360px;" />
+              <button class="btn btn-primary" onclick="importQuickFile('clipboard')">Import to Clipboard</button>
+              <button class="btn" onclick="importQuickFile('local')">Import to Local Vault</button>
             </div>
-            <div id="importProgressBox" class="status-box" style="display:none;margin-top:6px;">
-              <div id="importProgressText" style="font-weight:700;"></div>
+            <div id="importProgressBox" class="status-box" style="display:none;margin-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div id="importProgressText" style="font-weight:700;"></div>
+                <button class="btn btn-xs btn-primary" id="btnOpenClipAfterImport" style="display:none;" onclick="switchView('clipboard')">Open Music Clipboard</button>
+              </div>
+              <div id="importDupDetails" style="display:none;margin-top:8px;font-size:12px;border-top:1px solid var(--border);padding-top:6px;"></div>
               <div id="importProgressLog" class="mono" style="font-size:11.5px;color:var(--text-2);margin-top:6px;max-height:160px;overflow-y:auto;white-space:pre-wrap;"></div>
             </div>
           </div>
@@ -3796,198 +3801,272 @@
       return 0;
     }
 
-    function parseCSVRows(text, delim) {
+    function parseRFC4180Rows(text, delim = ',') {
       const rows = [];
-      let row = [], cell = '', inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i], next = text[i + 1];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      const str = String(text || '').replace(/^\uFEFF/, '');
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
         if (inQuotes) {
-          if (ch === '"' && next === '"') { cell += '"'; i++; }
-          else if (ch === '"') inQuotes = false;
-          else cell += ch;
+          if (ch === '"') {
+            if (str[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
         } else {
-          if (ch === '"') inQuotes = true;
-          else if (ch === delim) { row.push(cell); cell = ''; }
-          else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
-          else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
-          else cell += ch;
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && str[i + 1] === '\n') i++;
+            row.push(field);
+            if (row.some(c => c.trim() !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
         }
       }
-      if (cell.length || row.length) { row.push(cell); rows.push(row); }
-      return rows.filter(r => r.some(c => String(c || '').trim() !== ''));
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        if (row.some(c => c.trim() !== '')) rows.push(row);
+      }
+      return rows;
     }
 
-    function parseCSVTracks(rawText) {
-      const text = String(rawText || '').replace(/^\uFEFF/, '');
-      const firstLine = text.split(/\r?\n/)[0] || '';
-      const delim = (firstLine.split('\t').length > 2) ? '\t'
-        : (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
-      const rows = parseCSVRows(text, delim);
+    function parseCSVTracks(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+      const firstLine = clean.split(/\r?\n/, 1)[0] || '';
+      const delim = (firstLine.split('\t').length > firstLine.split(',').length)
+        ? '\t'
+        : ((firstLine.split(';').length > firstLine.split(',').length && !firstLine.includes(',')) ? ';' : ',');
+      const rows = parseRFC4180Rows(clean, delim);
       if (rows.length < 2) return [];
 
-      const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim().toLowerCase());
-      const findCol = (names) => headers.findIndex(h => names.includes(h));
-      const cTitle = findCol(['title', 'track name', 'track', 'song', 'name']);
-      const cArtist = findCol(['artist', 'artist name', 'artist name(s)', 'artists']);
-      const cAlbum = findCol(['album', 'album name']);
-      const cDur = findCol(['duration (ms)', 'duration_ms', 'duration', 'time']);
-      const cIsrc = findCol(['isrc']);
-      const cUri = findCol(['spotify uri', 'track uri', 'uri', 'spotify url', 'url', 'track id', 'id']);
+      const headers = rows[0].map(h => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+      const findCol = (preds) => headers.findIndex(h => preds.some(p => (typeof p === 'string' ? h === p : p.test(h))));
 
-      const out = [];
+      const titleIdx = findCol(['track name', 'title', 'song', 'song name', 'name', /^track$/]);
+      const artistIdx = findCol(['artist name s', 'artist name', 'artists', 'artist', 'performer']);
+      const albumIdx = findCol(['album name', 'album']);
+      const durIdx = findCol(['duration ms', 'track duration ms', 'duration', 'length', 'time']);
+      const isrcIdx = findCol(['isrc', 'isrc code']);
+      const uriIdx = findCol(['spotify uri', 'track uri', 'uri', 'spotify url', 'track url', 'url', 'spotify id']);
+
+      const tracks = [];
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
-        const title = (cTitle >= 0 ? r[cTitle] : r[0] || '').trim();
-        const artist = (cArtist >= 0 ? r[cArtist] : r[1] || '').trim();
-        const rawUri = (cUri >= 0 ? r[cUri] : '').trim();
-        if (!title && !rawUri) continue;
-        const spUri = extractSpotifyTrackUri({ uri: rawUri, id: rawUri });
-        out.push({
-          uid: `imp_${Date.now()}_${i}`,
-          id: spUri ? spUri.split(':').pop() : '',
-          uri: spUri || rawUri,
-          isrc: (cIsrc >= 0 ? r[cIsrc] : '').trim(),
-          title: title || 'Untitled',
-          artist: artist || 'Unknown',
-          album: (cAlbum >= 0 ? r[cAlbum] : '').trim(),
-          durationMs: parseDurationCell(cDur >= 0 ? r[cDur] : ''),
+        const title = String(r[titleIdx >= 0 ? titleIdx : 0] || '').trim();
+        if (!title) continue;
+        const artist = String(r[artistIdx >= 0 ? artistIdx : 1] || '').trim() || 'Unknown';
+        const album = albumIdx >= 0 ? String(r[albumIdx] || '').trim() : '';
+        const durationMs = durIdx >= 0 ? parseDurationCell(r[durIdx]) : 0;
+        const isrc = isrcIdx >= 0 ? String(r[isrcIdx] || '').trim() : '';
+        const rawUri = uriIdx >= 0 ? String(r[uriIdx] || '').trim() : '';
+        const directSpUri = extractSpotifyTrackUri({ uri: rawUri, url: rawUri, id: rawUri });
+        tracks.push({
+          uid: `csv_${Date.now()}_${i}`,
+          id: directSpUri ? directSpUri.split(':').pop() : '',
+          uri: directSpUri || rawUri,
+          isrc,
+          title,
+          artist,
+          album,
+          durationMs,
           cover: '',
-          source: spUri ? 'spotify' : 'local',
+          source: directSpUri ? 'spotify' : 'local',
           playlistItemId: ''
         });
       }
-      return out;
+      return tracks;
     }
 
     function downloadUnmatchedTxt(playlistName, unmatched) {
-      if (!unmatched.length) return;
+      if (!unmatched || !unmatched.length) return;
       const lines = [
-        `CrateSync — Unmatched Tracks Report (${playlistName})`,
+        `CrateSync Unmatched Tracks Report`,
+        `Playlist: ${playlistName}`,
         `Generated: ${new Date().toLocaleString()}`,
-        `Total Unmatched: ${unmatched.length}`,
-        '------------------------------------------------------------',
-        ...unmatched.map((u, idx) => `${idx + 1}. ${u.track.title} — ${u.track.artist} [${u.reason}]`)
+        `Unmatched count: ${unmatched.length}`,
+        `--------------------------------------------------`,
+        ...unmatched.map((u, i) => `${i + 1}. ${u.track?.title || 'Unknown'} — ${u.track?.artist || 'Unknown'}${u.reason ? ` (${u.reason})` : ''}`)
       ];
-      downloadFile(`${playlistName.replace(/[^\w-]+/g, '_')}_unmatched.txt`, lines.join('\n'), 'text/plain');
+      const safeName = String(playlistName || 'playlist').replace(/[^a-z0-9_-]+/gi, '_');
+      downloadFile(`${safeName}_unmatched.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
     }
 
     function exportActiveCSV() {
       const item = getActiveItem();
       if (!item) return;
-      downloadFile(`${item.name.replace(/[^\w-]+/g, '_')}.csv`, formatTracksCSV(state.tracksCache[item.uid] || []), 'text/csv');
+      const tracks = state.tracksCache[item.uid] || [];
+      const safe = item.name.replace(/[^a-z0-9_-]+/gi, '_') || 'playlist';
+      downloadFile(`${safe}.csv`, formatTracksCSV(tracks), 'text/csv;charset=utf-8');
+      showToast(`Exported "${item.name}.csv" (${tracks.length} tracks)`, 'ok');
     }
+
     function exportActiveJSON() {
       const item = getActiveItem();
       if (!item) return;
-      downloadFile(`${item.name.replace(/[^\w-]+/g, '_')}.json`, JSON.stringify({ item, tracks: state.tracksCache[item.uid] || [] }, null, 2), 'application/json');
+      const tracks = state.tracksCache[item.uid] || [];
+      const safe = item.name.replace(/[^a-z0-9_-]+/gi, '_') || 'playlist';
+      downloadFile(`${safe}.json`, JSON.stringify({ playlist: item, tracks }, null, 2), 'application/json');
+      showToast(`Exported "${item.name}.json" (${tracks.length} tracks)`, 'ok');
     }
+
     function exportSelectedPlaylistsJson() {
-      const data = state.items.filter(i => state.selectedLibUids.has(i.uid)).map(item => ({ item, tracks: state.tracksCache[item.uid] || [] }));
-      downloadFile('cratesync_export.json', JSON.stringify(data, null, 2), 'application/json');
-      showToast(`Exported ${data.length} playlist(s)`, 'ok');
+      const uids = [...state.selectedLibUids];
+      if (!uids.length) return;
+      const bundle = uids.map(uid => {
+        const item = state.items.find(i => i.uid === uid);
+        return item ? { playlist: item, tracks: state.tracksCache[uid] || [] } : null;
+      }).filter(Boolean);
+      downloadFile(`cratesync_backup_${uids.length}_playlists.json`, JSON.stringify(bundle, null, 2), 'application/json');
+      showToast(`Exported ${bundle.length} selected playlist(s)`, 'ok');
     }
-    function exportClipboardFormat(fmt) {
+
+    function exportClipboardCSV() {
       if (!state.clipboard.length) { showToast('Clipboard is empty', 'warn'); return; }
-      if (fmt === 'csv') downloadFile('clipboard.csv', formatTracksCSV(state.clipboard), 'text/csv');
-      else if (fmt === 'json') downloadFile('clipboard.json', JSON.stringify(state.clipboard, null, 2), 'application/json');
-      else if (fmt === 'm3u8') {
-        const lines = ['#EXTM3U', ...state.clipboard.flatMap(t => [`#EXTINF:${Math.round((t.durationMs || 0) / 1000)},${t.artist} - ${t.title}`, t.uri || t.title])];
-        downloadFile('clipboard.m3u8', lines.join('\n'), 'audio/x-mpegurl');
-      } else {
-        downloadFile('clipboard.txt', state.clipboard.map(t => `${t.title} — ${t.artist}`).join('\n'), 'text/plain');
-      }
+      downloadFile('cratesync_clipboard.csv', formatTracksCSV(state.clipboard), 'text/csv;charset=utf-8');
+      showToast(`Exported Clipboard CSV (${state.clipboard.length} tracks)`, 'ok');
     }
 
-    async function runQuickImport(dest) {
-      const file = $('quickImportFile')?.files?.[0];
-      if (!file) { showToast('Choose a file first', 'warn'); return; }
-      const text = await file.text();
-      let tracks = [];
-      if (file.name.toLowerCase().endsWith('.json')) {
-        const parsed = JSON.parse(text);
-        tracks = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
-      } else if (file.name.toLowerCase().endsWith('.csv')) {
-        tracks = parseCSVTracks(text);
-      } else {
-        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
-        tracks = lines.map((l, i) => {
-          const parts = l.split(/—|-/).map(p => p.trim());
-          return { uid: `imp_${Date.now()}_${i}`, id: '', uri: '', isrc: '', title: parts[0] || l, artist: parts[1] || 'Unknown', album: '', durationMs: 0, cover: '', source: 'local', playlistItemId: '' };
-        });
+    function exportClipboardJSON() {
+      if (!state.clipboard.length) { showToast('Clipboard is empty', 'warn'); return; }
+      downloadFile('cratesync_clipboard.json', JSON.stringify({ name: 'Music Clipboard', tracks: state.clipboard }, null, 2), 'application/json');
+      showToast(`Exported Clipboard JSON (${state.clipboard.length} tracks)`, 'ok');
+    }
+
+    function exportClipboardM3U8() {
+      if (!state.clipboard.length) { showToast('Clipboard is empty', 'warn'); return; }
+      const lines = ['#EXTM3U'];
+      for (const t of state.clipboard) {
+        const sec = Math.round((Number(t.durationMs) || 0) / 1000);
+        lines.push(`#EXTINF:${sec},${t.artist} - ${t.title}`);
+        lines.push(t.uri || `${t.artist} - ${t.title}`);
       }
-      if (!tracks.length) { showToast('No tracks found in file', 'warn'); return; }
-      const plName = file.name.replace(/\.[^.]+$/, '');
+      downloadFile('cratesync_clipboard.m3u8', lines.join('\n'), 'audio/x-mpegurl;charset=utf-8');
+      showToast(`Exported Clipboard M3U8 (${state.clipboard.length} tracks)`, 'ok');
+    }
 
-      if (dest === 'spotify') {
-        if (!state.connected.spotify) { showToast('Connect Spotify in Sources first', 'warn'); openModal('sourcesModal'); return; }
-        const box = $('importProgressBox'), pText = $('importProgressText'), pLog = $('importProgressLog');
-        if (box) box.style.display = 'block';
-        if (pLog) pLog.textContent = '';
-        const log = (line) => { if (pLog) { pLog.textContent += line + '\n'; pLog.scrollTop = pLog.scrollHeight; } };
+    function exportClipboardTxt() {
+      if (!state.clipboard.length) { showToast('Clipboard is empty', 'warn'); return; }
+      const txt = state.clipboard.map(t => `${t.title} - ${t.artist}`).join('\n');
+      downloadFile('cratesync_clipboard.txt', txt, 'text/plain;charset=utf-8');
+      showToast(`Exported Clipboard TXT (${state.clipboard.length} tracks)`, 'ok');
+    }
 
-        try {
-          if (pText) pText.textContent = `Creating Spotify playlist "${plName}"…`;
-          const created = await spotifyCreatePlaylist(plName, 'Imported via CrateSync', false);
-          log(`✓ Created playlist "${created.name || plName}" (id: ${created.id})`);
+    async function parseImportFileTracks(file) {
+      const text = await file.text();
+      const low = file.name.toLowerCase();
+      if (low.endsWith('.json')) {
+        const parsed = JSON.parse(text);
+        return Array.isArray(parsed) ? parsed : (parsed.tracks || []);
+      }
+      if (low.endsWith('.csv')) {
+        return parseCSVTracks(text);
+      }
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+      return lines.map((l, i) => {
+        const parts = l.split(/—|-/).map(p => p.trim());
+        return { uid: `imp_${Date.now()}_${i}`, id: '', uri: '', isrc: '', title: parts[0] || l, artist: parts[1] || 'Unknown', album: '', durationMs: 0, cover: '', source: 'local', playlistItemId: '' };
+      });
+    }
 
-          const matchedUris = [];
-          const matchedTracks = [];
-          const unmatched = [];
-          for (let i = 0; i < tracks.length; i++) {
-            const t = tracks[i];
-            if (pText) pText.textContent = `Matching ${i + 1}/${tracks.length}: ${t.title}…`;
-            const res = await matchTrackOnSpotify(t);
-            if (res.uri) {
-              t.uri = res.uri;
-              t.source = 'spotify';
-              matchedUris.push(res.uri);
-              matchedTracks.push(t);
-              log(`✓ [${res.method}] ${t.title} — ${t.artist}`);
-            } else {
-              unmatched.push({ track: t, reason: res.reason });
-              log(`✕ ${t.title} — ${t.artist} (${res.reason})`);
-            }
+    async function importQuickFile(dest = 'clipboard') {
+      const files = Array.from($('quickImportFile')?.files || []);
+      if (!files.length) { showToast('Choose a file first', 'warn'); return; }
+
+      const box = $('importProgressBox');
+      const pText = $('importProgressText');
+      const pLog = $('importProgressLog');
+      const openBtn = $('btnOpenClipAfterImport');
+      const dupEl = $('importDupDetails');
+
+      if (dest === 'clipboard') {
+        const allTracks = [];
+        const names = [];
+        for (const file of files) {
+          try {
+            const tracks = await parseImportFileTracks(file);
+            if (!tracks.length) { showToast(`No tracks found in "${file.name}"`, 'warn'); continue; }
+            allTracks.push(...tracks);
+            names.push(file.name);
+          } catch (e) {
+            showToast(`Failed to parse "${file.name}": ${e.message}`, 'err');
           }
-
-          if (matchedUris.length) {
-            if (pText) pText.textContent = `Adding ${matchedUris.length} matched track(s) to Spotify…`;
-            await spotifyAddItems(created.id, matchedUris);
-          }
-
-          const uid = `sp:pl:${created.id}`;
-          const item = {
-            uid, id: created.id, source: 'spotify', kind: 'playlist', name: created.name || plName,
-            description: 'Imported via CrateSync', cover: '', trackCount: matchedTracks.length,
-            totalDurationMs: calcTracksDurationMs(matchedTracks), isPublic: false,
-            ownerId: state.spotifyUser?.id || '', ownerName: state.spotifyUser?.display_name || 'You',
-            writable: true, rawMeta: {}
-          };
-          state.items.unshift(item);
-          state.tracksCache[uid] = matchedTracks;
-          renderAll();
-
-          if (pText) pText.textContent = `Done! Added ${matchedTracks.length}/${tracks.length} tracks to "${item.name}"${unmatched.length ? ` (${unmatched.length} unmatched — .txt downloaded)` : ''}.`;
-          if (unmatched.length) downloadUnmatchedTxt(item.name, unmatched);
-          showToast(`Imported ${matchedTracks.length}/${tracks.length} tracks to Spotify`, 'ok');
-        } catch (e) {
-          log(`ERROR: ${e.message}`);
-          if (pText) pText.textContent = `Import failed: ${e.message}`;
-          if (e.status === 403) showSpotify403Diagnostic('Spotify import', e);
-          else showToast('Spotify import failed: ' + e.message, 'err');
         }
+        if (!allTracks.length) return;
+
+        const existingKeys = new Set(state.clipboard.map(normalizeTrackKey));
+        const toAdd = [];
+        const dups = [];
+        for (const t of allTracks) {
+          const k = normalizeTrackKey(t);
+          if (existingKeys.has(k)) { dups.push(t); continue; }
+          existingKeys.add(k);
+          toAdd.push({ ...t });
+        }
+        if (toAdd.length) addTracksToClipboard(toAdd);
+
+        if (box) { box.style.display = 'block'; box.className = 'status-box ok'; }
+        if (pText) pText.textContent = `Imported ${toAdd.length} track${toAdd.length === 1 ? '' : 's'} to Music Clipboard${dups.length ? ` · Skipped ${dups.length} duplicate${dups.length === 1 ? '' : 's'}` : ''}.`;
+        if (openBtn) openBtn.style.display = 'inline-flex';
+        if (dupEl) {
+          if (dups.length) {
+            dupEl.style.display = 'block';
+            dupEl.innerHTML = `<details><summary style="cursor:pointer;font-weight:700;">Skipped Duplicates (${dups.length})</summary><div style="margin-top:6px;max-height:120px;overflow-y:auto;">${dups.map((d, i) => `<div>${i + 1}. ${escHtml(d.title)} — ${escHtml(d.artist)}</div>`).join('')}</div></details>`;
+          } else {
+            dupEl.style.display = 'none';
+            dupEl.innerHTML = '';
+          }
+        }
+        if (pLog) pLog.textContent = `Files: ${names.join(', ')}\nAdded: ${toAdd.length} · Duplicates skipped: ${dups.length} · Clipboard total: ${state.clipboard.length}`;
+        if (!toAdd.length && dups.length) showToast(`All ${dups.length} track(s) are already in Music Clipboard`, 'info');
         return;
       }
 
-      if (dest === 'clipboard') { addTracksToClipboard(tracks); switchView('clipboard'); }
-      else {
-        const uid = `local:imp:${Date.now()}`;
-        const item = { uid, id: uid, source: 'local', kind: 'playlist', name: plName, description: 'Imported file', cover: '', trackCount: tracks.length, totalDurationMs: calcTracksDurationMs(tracks), isPublic: false, ownerId: 'local', ownerName: 'Local Vault', writable: true, rawMeta: {} };
-        state.items.unshift(item);
-        state.tracksCache[uid] = tracks;
+      // Import to Local Vault
+      if (box) { box.style.display = 'block'; box.className = 'status-box'; }
+      if (openBtn) openBtn.style.display = 'none';
+      if (dupEl) { dupEl.style.display = 'none'; dupEl.innerHTML = ''; }
+      if (pLog) pLog.textContent = '';
+
+      let created = 0;
+      for (const file of files) {
+        try {
+          const tracks = await parseImportFileTracks(file);
+          if (!tracks.length) { showToast(`No tracks found in "${file.name}"`, 'warn'); continue; }
+          const name = file.name.replace(/\.[^.]+$/, '');
+          const uid = `local:imp:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const localTracks = tracks.map(t => ({ ...t, source: 'local' }));
+          state.items.unshift({
+            uid, id: uid, source: 'local', kind: 'playlist', name,
+            description: `Imported from ${file.name}`, cover: '',
+            trackCount: localTracks.length, totalDurationMs: calcTracksDurationMs(localTracks),
+            isPublic: false, ownerId: 'local', ownerName: 'Local Vault', writable: true, rawMeta: {}
+          });
+          state.tracksCache[uid] = localTracks;
+          created++;
+          if (pLog) pLog.textContent += `✓ Imported "${name}" (${localTracks.length} tracks) → Local Vault\n`;
+        } catch (e) {
+          showToast(`Failed to import "${file.name}": ${e.message}`, 'err');
+        }
+      }
+      if (created > 0) {
         saveLocalVault();
-        selectLibraryItem(uid);
-        switchView('library');
-        showToast(`Imported "${item.name}" (${tracks.length} tracks)`, 'ok');
+        renderAll();
+        if (pText) pText.textContent = `Imported ${created} playlist${created === 1 ? '' : 's'} to Local Vault.`;
+        showToast(`Imported ${created} playlist(s) to Local Vault`, 'ok');
       }
     }
 
