@@ -1000,7 +1000,10 @@
             <div class="stage-body">
               <!-- Spotify Scope Warning -->
               <div id="spotifyScopeBanner" class="status-box warn" style="display:none;">
-                Spotify is connected without playlist deletion scopes. Reconnect in <strong>Sources</strong> to enable playlist deletion.
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <span id="spotifyScopeBannerMsg">Spotify permissions are outdated or returned HTTP 403 (missing <code>user-library-modify</code> / <code>playlist-modify-*</code> scopes, or Spotify 2026 Dev Mode Premium/User Management allowlist).</span>
+                  <button class="btn btn-xs btn-primary" onclick="connectSpotify(true)">Reconnect Spotify (Refresh Permissions)</button>
+                </div>
               </div>
 
               <!-- Apple Copy Banner -->
@@ -1160,12 +1163,17 @@
           <div class="card">
             <h2 style="font-size:20px;font-weight:800;">Import &amp; Cross-Platform Transfer</h2>
             <p style="font-size:13.5px;color:var(--text-2);line-height:1.5;">
-              Import a <code>.csv</code>, <code>.json</code>, or <code>.txt</code> tracklist directly into your Local Vault or Music Clipboard. Full Bulk ZIP transfer &amp; Strict 1:1 Unmatched <code>.txt</code> reports are added in Part 2.
+              Import a <code>.csv</code>, <code>.json</code>, <code>.m3u8</code>, or <code>.txt</code> tracklist into <strong>Spotify</strong>, <strong>Local Vault</strong>, or your <strong>Music Clipboard</strong>. CSVs with Spotify URIs/URLs use an instant 1:1 fast-path; all other tracks use strict 1:1 matching (<code>limit=10</code>) with automatic unmatched <code>.txt</code> reports.
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <input type="file" id="quickImportFile" accept=".csv,.json,.txt,.m3u8" class="input" style="max-width:340px;" />
-              <button class="btn btn-primary" onclick="runQuickImport('local')">Import to Local Vault</button>
+              <button class="btn btn-primary" onclick="runQuickImport('spotify')">Import to Spotify</button>
+              <button class="btn" onclick="runQuickImport('local')">Import to Local Vault</button>
               <button class="btn" onclick="runQuickImport('clipboard')">Load into Clipboard</button>
+            </div>
+            <div id="importProgressBox" class="status-box" style="display:none;margin-top:6px;">
+              <div id="importProgressText" style="font-weight:700;"></div>
+              <div id="importProgressLog" class="mono" style="font-size:11.5px;color:var(--text-2);margin-top:6px;max-height:160px;overflow-y:auto;white-space:pre-wrap;"></div>
             </div>
           </div>
         </div>
@@ -2057,13 +2065,44 @@
     // =========================================================================
     // 7. SPOTIFY, YOUTUBE / YT MUSIC & APPLE MUSIC API CONNECTORS
     // =========================================================================
+    const SPOTIFY_REQUIRED_SCOPES = [
+      'playlist-read-private',
+      'playlist-read-collaborative',
+      'playlist-modify-public',
+      'playlist-modify-private',
+      'user-library-read',
+      'user-library-modify',
+      'user-read-private'
+    ];
+    const SPOTIFY_SCOPE_VERSION = '2026-v2';
+
+    function hasRequiredSpotifyScopes() {
+      const auth = getSpotifyToken();
+      if (!auth) return false;
+      if (auth.scopeVersion !== SPOTIFY_SCOPE_VERSION) return false;
+      const granted = new Set(String(auth.scope || '').split(/\s+/).filter(Boolean));
+      return ['user-library-modify', 'playlist-modify-public', 'playlist-modify-private'].every(s => granted.has(s));
+    }
+
+    function showSpotify403Diagnostic(context, err) {
+      const detail = err?.message || 'HTTP 403 Forbidden';
+      const banner = $('spotifyScopeBanner');
+      if (banner) {
+        banner.style.display = 'block';
+        if ($('spotifyScopeBannerMsg')) {
+          $('spotifyScopeBannerMsg').innerHTML = `<strong>Spotify 403 during ${escHtml(context)}:</strong> ${escHtml(detail)}. Your token may lack <code>user-library-modify</code> / <code>playlist-modify-*</code> scopes, or your account isn't on the Spotify Developer Dashboard User Management allowlist (Premium required in 2026 Dev Mode).`;
+        }
+      }
+      showToast(`Spotify 403 (${context}): ${detail} — click Reconnect Spotify to refresh permissions`, 'err');
+    }
+
     async function sha256Base64Url(str) {
       const data = new TextEncoder().encode(str);
       const digest = await crypto.subtle.digest('SHA-256', data);
       return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    async function connectSpotify() {
+    async function connectSpotify(forceDialog = false) {
       const cfg = getClientConfig();
       if (!cfg.spotifyClientId) { showToast('Paste your Spotify Client ID first', 'warn'); return; }
       if (location.protocol === 'file:') { showToast('Host on https:// or http://127.0.0.1 for Spotify OAuth', 'err'); return; }
@@ -2071,15 +2110,15 @@
       localStorage.setItem(STORAGE.SP_VERIFIER, verifier);
       const challenge = await sha256Base64Url(verifier);
       const redirectUri = location.origin + location.pathname;
-      const scopes = 'playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private user-library-read user-library-modify user-follow-modify';
       const params = new URLSearchParams({
         client_id: cfg.spotifyClientId,
         response_type: 'code',
         redirect_uri: redirectUri,
         code_challenge_method: 'S256',
         code_challenge: challenge,
-        scope: scopes
+        scope: SPOTIFY_REQUIRED_SCOPES.join(' ')
       });
+      if (forceDialog) params.set('show_dialog', 'true');
       location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
     }
 
@@ -2106,7 +2145,8 @@
         if (data.access_token) {
           localStorage.setItem(STORAGE.SP_TOKEN, JSON.stringify({
             token: data.access_token,
-            scope: data.scope || '',
+            scope: data.scope || SPOTIFY_REQUIRED_SCOPES.join(' '),
+            scopeVersion: SPOTIFY_SCOPE_VERSION,
             expiresAt: Date.now() + (data.expires_in || 3600) * 1000
           }));
           history.replaceState(null, '', location.pathname);
@@ -2126,7 +2166,11 @@
 
     async function spotifyFetch(url, opts = {}, retries = 2) {
       const auth = getSpotifyToken();
-      if (!auth) throw new Error('Spotify not connected');
+      if (!auth) {
+        const err = new Error('Spotify not connected');
+        err.status = 401;
+        throw err;
+      }
       const res = await fetch(url, {
         ...opts,
         headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) }
@@ -2136,10 +2180,136 @@
         await new Promise(r => setTimeout(r, wait));
         return spotifyFetch(url, opts, retries - 1);
       }
-      if (!res.ok) throw new Error(`Spotify ${res.status}`);
+      if (!res.ok) {
+        let msg = res.statusText || 'Request failed';
+        try {
+          const body = await res.json();
+          if (body?.error?.message) msg = body.error.message;
+          else if (typeof body?.error === 'string') msg = body.error;
+        } catch (_) {}
+        const err = new Error(`Spotify ${res.status}: ${msg}`);
+        err.status = res.status;
+        err.spotifyMessage = msg;
+        throw err;
+      }
       if (res.status === 204) return null;
       const text = await res.text();
       return text ? JSON.parse(text) : null;
+    }
+
+    async function spotifyCreatePlaylist(name, description = '', isPublic = false) {
+      const payload = JSON.stringify({ name, description: String(description || '').replace(/[\r\n]+/g, ' ').trim(), public: !!isPublic });
+      try {
+        return await spotifyFetch('https://api.spotify.com/v1/me/playlists', { method: 'POST', body: payload });
+      } catch (e) {
+        if ((e.status === 404 || e.status === 405) && state.spotifyUser?.id) {
+          return await spotifyFetch(`https://api.spotify.com/v1/users/${encodeURIComponent(state.spotifyUser.id)}/playlists`, { method: 'POST', body: payload });
+        }
+        throw e;
+      }
+    }
+
+    async function spotifyAddItems(playlistId, uris) {
+      const cleanUris = (uris || []).filter(u => /^spotify:track:[A-Za-z0-9]{22}$/.test(u));
+      for (let i = 0; i < cleanUris.length; i += 100) {
+        const chunk = cleanUris.slice(i, i + 100);
+        try {
+          await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/items`, {
+            method: 'POST',
+            body: JSON.stringify({ uris: chunk })
+          });
+        } catch (e) {
+          if (e.status === 404 || e.status === 405) {
+            await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+              method: 'POST',
+              body: JSON.stringify({ uris: chunk })
+            });
+          } else throw e;
+        }
+      }
+    }
+
+    function extractSpotifyTrackUri(t) {
+      const candidates = [t?.uri, t?.url, t?.id];
+      for (const raw of candidates) {
+        const s = String(raw || '').trim();
+        if (!s) continue;
+        const mUri = s.match(/^spotify:track:([A-Za-z0-9]{22})$/);
+        if (mUri) return `spotify:track:${mUri[1]}`;
+        const mUrl = s.match(/open\.spotify\.com\/track\/([A-Za-z0-9]{22})/);
+        if (mUrl) return `spotify:track:${mUrl[1]}`;
+        if ((t?.source === 'spotify' || s === String(t?.uri || '').trim()) && /^[A-Za-z0-9]{22}$/.test(s)) {
+          return `spotify:track:${s}`;
+        }
+      }
+      return '';
+    }
+
+    function cleanTrackText(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/\(([^)]*(remaster|deluxe|anniversary|mono|stereo|version|edit|feat\.?|ft\.?|explicit|clean|bonus|20\d\d|19\d\d)[^)]*)\)/gi, ' ')
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\b(feat\.?|ft\.?|featuring)\b.*$/i, ' ')
+        .replace(/[^a-z0-9\u00C0-\u024F\uAC00-\uD7A3\u3040-\u30FF\u4E00-\u9FFF]+/g, ' ')
+        .trim();
+    }
+
+    function isBadSubstituteTitle(candidateTitle, sourceTitle) {
+      const badRe = /\b(karaoke|tribute|cover|8-bit|lullaby|ringtone|instrumental|sped up|slowed)\b/i;
+      return badRe.test(candidateTitle) && !badRe.test(sourceTitle);
+    }
+
+    function pickBestSpotifyCandidate(items, track) {
+      const srcTitle = cleanTrackText(track.title);
+      const srcArtist = cleanTrackText(String(track.artist || '').split(/[,;&]/)[0]);
+      for (const cand of (items || [])) {
+        if (!cand?.uri || isBadSubstituteTitle(cand.name || '', track.title || '')) continue;
+        const cTitle = cleanTrackText(cand.name);
+        const cArtists = (cand.artists || []).map(a => cleanTrackText(a.name));
+        const titleOk = cTitle === srcTitle || (srcTitle.length >= 4 && (cTitle.includes(srcTitle) || srcTitle.includes(cTitle)));
+        const artistOk = !srcArtist || cArtists.some(a => a === srcArtist || a.includes(srcArtist) || srcArtist.includes(a));
+        if (titleOk && artistOk) return cand;
+      }
+      return null;
+    }
+
+    async function matchTrackOnSpotify(track) {
+      // 0. Direct 1:1 URI fast-path (no Search API call)
+      const directUri = extractSpotifyTrackUri(track);
+      if (directUri) return { uri: directUri, method: 'direct-uri' };
+
+      const queries = [];
+      const isrc = String(track.isrc || '').trim();
+      if (isrc) queries.push({ q: `isrc:${isrc}`, method: 'isrc', strict: false });
+      const title = String(track.title || '').trim();
+      const primaryArtist = String(track.artist || '').split(/[,;&]/)[0].trim();
+      if (title && primaryArtist && primaryArtist.toLowerCase() !== 'unknown') {
+        queries.push({ q: `track:${title} artist:${primaryArtist}`, method: 'structured', strict: true });
+      }
+      const cleanQ = `${cleanTrackText(title)} ${cleanTrackText(primaryArtist)}`.trim();
+      if (cleanQ) queries.push({ q: cleanQ, method: 'plain', strict: true });
+
+      let lastErr = null;
+      for (const step of queries) {
+        try {
+          // Spotify 2026 Web API caps /v1/search limit at 10
+          const url = `https://api.spotify.com/v1/search?q=${encodeURIComponent(step.q)}&type=track&limit=10`;
+          const data = await spotifyFetch(url);
+          const items = data?.tracks?.items || [];
+          if (!items.length) continue;
+          if (!step.strict) return { uri: items[0].uri, method: step.method };
+          const best = pickBestSpotifyCandidate(items, track);
+          if (best?.uri) return { uri: best.uri, method: step.method };
+        } catch (e) {
+          lastErr = e;
+          if (e.status === 401 || e.status === 403) break;
+        }
+      }
+      return {
+        uri: '',
+        reason: lastErr ? lastErr.message : 'No 1:1 match found on Spotify'
+      };
     }
 
     async function initSpotifySession() {
@@ -2277,12 +2447,17 @@
     async function spotifyDeletePlaylists(ids) {
       for (let i = 0; i < ids.length; i += 40) {
         const chunk = ids.slice(i, i + 40);
+        const uris = chunk.map(id => `spotify:playlist:${id}`).join(',');
         try {
-          const uris = chunk.map(id => `spotify:playlist:${id}`).join(',');
           await spotifyFetch(`https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(uris)}`, { method: 'DELETE' });
-        } catch (_) {
-          for (const id of chunk) {
-            await spotifyFetch(`https://api.spotify.com/v1/playlists/${id}/followers`, { method: 'DELETE' });
+        } catch (e) {
+          if (e.status === 404 || e.status === 405) {
+            for (const id of chunk) {
+              await spotifyFetch(`https://api.spotify.com/v1/playlists/${encodeURIComponent(id)}/followers`, { method: 'DELETE' });
+            }
+          } else {
+            if (e.status === 403) showSpotify403Diagnostic('playlist deletion', e);
+            throw e;
           }
         }
       }
@@ -2919,7 +3094,7 @@
       if ($('menuDeletePlaylistBtn')) $('menuDeletePlaylistBtn').style.display = item.kind === 'playlist' ? 'flex' : 'none';
 
       // Spotify scope check
-      const needsScopeWarn = item.source === 'spotify' && !item.rawMeta?.isDemo && state.spotifyScopes && !state.spotifyScopes.includes('playlist-modify');
+      const needsScopeWarn = item.source === 'spotify' && !item.rawMeta?.isDemo && state.connected.spotify && !hasRequiredSpotifyScopes();
       if ($('spotifyScopeBanner')) $('spotifyScopeBanner').style.display = needsScopeWarn ? 'block' : 'none';
 
       syncHeroModeButtons();
@@ -3508,14 +3683,12 @@
 
       try {
         if (target.source === 'spotify' && !target.rawMeta?.isDemo) {
-          const uris = toAdd.map(t => t.uri).filter(u => u && u.startsWith('spotify:track:'));
-          for (let i = 0; i < uris.length; i += 100) {
-            try {
-              await spotifyFetch(`https://api.spotify.com/v1/playlists/${target.id}/items`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
-            } catch (_) {
-              await spotifyFetch(`https://api.spotify.com/v1/playlists/${target.id}/tracks`, { method: 'POST', body: JSON.stringify({ uris: uris.slice(i, i + 100) }) });
-            }
+          const uris = [];
+          for (const t of toAdd) {
+            const matched = await matchTrackOnSpotify(t);
+            if (matched.uri) { t.uri = matched.uri; uris.push(matched.uri); }
           }
+          await spotifyAddItems(target.id, uris);
         } else if ((target.source === 'youtube' || target.source === 'ytmusic') && !target.rawMeta?.isDemo) {
           for (const t of toAdd) {
             if (!t.id) continue;
@@ -3551,6 +3724,36 @@
       const name = ($('clipCreateName')?.value || '').trim() || 'CrateSync Mix';
       const desc = ($('clipCreateDesc')?.value || '').replace(/[\r\n]+/g, ' ').trim();
       const tracks = state.clipboard.map(t => ({ ...t, source: src }));
+
+      if (src === 'spotify' && state.connected.spotify && !state.demoMode) {
+        try {
+          const created = await spotifyCreatePlaylist(name, desc, false);
+          const uris = [];
+          const unmatched = [];
+          for (const t of tracks) {
+            const res = await matchTrackOnSpotify(t);
+            if (res.uri) { t.uri = res.uri; uris.push(res.uri); }
+            else unmatched.push({ track: t, reason: res.reason });
+          }
+          if (uris.length) await spotifyAddItems(created.id, uris);
+          const uid = `sp:pl:${created.id}`;
+          const newItem = {
+            uid, id: created.id, source: 'spotify', kind: 'playlist', name: created.name || name, description: desc, cover: '',
+            trackCount: uris.length, totalDurationMs: calcTracksDurationMs(tracks.filter(t => t.uri)),
+            isPublic: false, ownerId: state.spotifyUser?.id || '', ownerName: state.spotifyUser?.display_name || 'You', writable: true, rawMeta: {}
+          };
+          state.items.unshift(newItem);
+          state.tracksCache[uid] = tracks.filter(t => t.uri);
+          renderAll();
+          if (unmatched.length) downloadUnmatchedTxt(name, unmatched);
+          showToast(`Created Spotify playlist "${name}" (${uris.length}/${tracks.length} tracks)`, 'ok');
+        } catch (e) {
+          if (e.status === 403) showSpotify403Diagnostic('playlist creation', e);
+          else showToast('Spotify create failed: ' + e.message, 'err');
+        }
+        return;
+      }
+
       const uid = `${src}:new:${Date.now()}`;
       const newItem = {
         uid, id: uid, source: src, kind: 'playlist', name, description: desc, cover: '',
@@ -3565,12 +3768,109 @@
     }
 
     // =========================================================================
-    // 11. EXPORTS, QUICK IMPORT & BATCH PREVIEW
+    // 11. EXPORTS, RFC-4180 CSV PARSER, SPOTIFY IMPORT & BATCH PREVIEW
     // =========================================================================
     function formatTracksCSV(tracks) {
       const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      return ['Title,Artist,Album,Duration,ISRC,URI', ...tracks.map(t => [q(t.title), q(t.artist), q(t.album), q(formatMs(t.durationMs)), q(t.isrc), q(t.uri)].join(','))].join('\n');
+      return [
+        'Track Name,Artist Name(s),Album Name,Duration (ms),ISRC,Spotify URI',
+        ...tracks.map(t => [
+          q(t.title),
+          q(t.artist),
+          q(t.album),
+          q(Number(t.durationMs) || 0),
+          q(t.isrc),
+          q(extractSpotifyTrackUri(t) || t.uri || '')
+        ].join(','))
+      ].join('\n');
     }
+
+    function parseDurationCell(val) {
+      const s = String(val || '').trim();
+      if (!s) return 0;
+      if (/^\d+$/.test(s)) return Number(s);
+      const parts = s.split(':').map(Number);
+      if (parts.some(Number.isNaN)) return 0;
+      if (parts.length === 2) return (parts[0] * 60 + parts[1]) * 1000;
+      if (parts.length === 3) return (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000;
+      return 0;
+    }
+
+    function parseCSVRows(text, delim) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === delim) { row.push(cell); cell = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else cell += ch;
+        }
+      }
+      if (cell.length || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(c => String(c || '').trim() !== ''));
+    }
+
+    function parseCSVTracks(rawText) {
+      const text = String(rawText || '').replace(/^\uFEFF/, '');
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const delim = (firstLine.split('\t').length > 2) ? '\t'
+        : (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+      const rows = parseCSVRows(text, delim);
+      if (rows.length < 2) return [];
+
+      const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+      const findCol = (names) => headers.findIndex(h => names.includes(h));
+      const cTitle = findCol(['title', 'track name', 'track', 'song', 'name']);
+      const cArtist = findCol(['artist', 'artist name', 'artist name(s)', 'artists']);
+      const cAlbum = findCol(['album', 'album name']);
+      const cDur = findCol(['duration (ms)', 'duration_ms', 'duration', 'time']);
+      const cIsrc = findCol(['isrc']);
+      const cUri = findCol(['spotify uri', 'track uri', 'uri', 'spotify url', 'url', 'track id', 'id']);
+
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const title = (cTitle >= 0 ? r[cTitle] : r[0] || '').trim();
+        const artist = (cArtist >= 0 ? r[cArtist] : r[1] || '').trim();
+        const rawUri = (cUri >= 0 ? r[cUri] : '').trim();
+        if (!title && !rawUri) continue;
+        const spUri = extractSpotifyTrackUri({ uri: rawUri, id: rawUri });
+        out.push({
+          uid: `imp_${Date.now()}_${i}`,
+          id: spUri ? spUri.split(':').pop() : '',
+          uri: spUri || rawUri,
+          isrc: (cIsrc >= 0 ? r[cIsrc] : '').trim(),
+          title: title || 'Untitled',
+          artist: artist || 'Unknown',
+          album: (cAlbum >= 0 ? r[cAlbum] : '').trim(),
+          durationMs: parseDurationCell(cDur >= 0 ? r[cDur] : ''),
+          cover: '',
+          source: spUri ? 'spotify' : 'local',
+          playlistItemId: ''
+        });
+      }
+      return out;
+    }
+
+    function downloadUnmatchedTxt(playlistName, unmatched) {
+      if (!unmatched.length) return;
+      const lines = [
+        `CrateSync — Unmatched Tracks Report (${playlistName})`,
+        `Generated: ${new Date().toLocaleString()}`,
+        `Total Unmatched: ${unmatched.length}`,
+        '------------------------------------------------------------',
+        ...unmatched.map((u, idx) => `${idx + 1}. ${u.track.title} — ${u.track.artist} [${u.reason}]`)
+      ];
+      downloadFile(`${playlistName.replace(/[^\w-]+/g, '_')}_unmatched.txt`, lines.join('\n'), 'text/plain');
+    }
+
     function exportActiveCSV() {
       const item = getActiveItem();
       if (!item) return;
@@ -3603,21 +3903,85 @@
       if (!file) { showToast('Choose a file first', 'warn'); return; }
       const text = await file.text();
       let tracks = [];
-      if (file.name.endsWith('.json')) {
+      if (file.name.toLowerCase().endsWith('.json')) {
         const parsed = JSON.parse(text);
         tracks = Array.isArray(parsed) ? parsed : (parsed.tracks || []);
+      } else if (file.name.toLowerCase().endsWith('.csv')) {
+        tracks = parseCSVTracks(text);
       } else {
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
-        tracks = lines.slice(file.name.endsWith('.csv') ? 1 : 0).map((l, i) => {
-          const parts = l.split(/,|—|-/).map(p => p.replace(/^"|"$/g, '').trim());
-          return { uid: `imp_${Date.now()}_${i}`, id: '', uri: '', isrc: '', title: parts[0] || l, artist: parts[1] || 'Unknown', album: parts[2] || '', durationMs: 0, cover: '', source: 'local', playlistItemId: '' };
+        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+        tracks = lines.map((l, i) => {
+          const parts = l.split(/—|-/).map(p => p.trim());
+          return { uid: `imp_${Date.now()}_${i}`, id: '', uri: '', isrc: '', title: parts[0] || l, artist: parts[1] || 'Unknown', album: '', durationMs: 0, cover: '', source: 'local', playlistItemId: '' };
         });
       }
       if (!tracks.length) { showToast('No tracks found in file', 'warn'); return; }
+      const plName = file.name.replace(/\.[^.]+$/, '');
+
+      if (dest === 'spotify') {
+        if (!state.connected.spotify) { showToast('Connect Spotify in Sources first', 'warn'); openModal('sourcesModal'); return; }
+        const box = $('importProgressBox'), pText = $('importProgressText'), pLog = $('importProgressLog');
+        if (box) box.style.display = 'block';
+        if (pLog) pLog.textContent = '';
+        const log = (line) => { if (pLog) { pLog.textContent += line + '\n'; pLog.scrollTop = pLog.scrollHeight; } };
+
+        try {
+          if (pText) pText.textContent = `Creating Spotify playlist "${plName}"…`;
+          const created = await spotifyCreatePlaylist(plName, 'Imported via CrateSync', false);
+          log(`✓ Created playlist "${created.name || plName}" (id: ${created.id})`);
+
+          const matchedUris = [];
+          const matchedTracks = [];
+          const unmatched = [];
+          for (let i = 0; i < tracks.length; i++) {
+            const t = tracks[i];
+            if (pText) pText.textContent = `Matching ${i + 1}/${tracks.length}: ${t.title}…`;
+            const res = await matchTrackOnSpotify(t);
+            if (res.uri) {
+              t.uri = res.uri;
+              t.source = 'spotify';
+              matchedUris.push(res.uri);
+              matchedTracks.push(t);
+              log(`✓ [${res.method}] ${t.title} — ${t.artist}`);
+            } else {
+              unmatched.push({ track: t, reason: res.reason });
+              log(`✕ ${t.title} — ${t.artist} (${res.reason})`);
+            }
+          }
+
+          if (matchedUris.length) {
+            if (pText) pText.textContent = `Adding ${matchedUris.length} matched track(s) to Spotify…`;
+            await spotifyAddItems(created.id, matchedUris);
+          }
+
+          const uid = `sp:pl:${created.id}`;
+          const item = {
+            uid, id: created.id, source: 'spotify', kind: 'playlist', name: created.name || plName,
+            description: 'Imported via CrateSync', cover: '', trackCount: matchedTracks.length,
+            totalDurationMs: calcTracksDurationMs(matchedTracks), isPublic: false,
+            ownerId: state.spotifyUser?.id || '', ownerName: state.spotifyUser?.display_name || 'You',
+            writable: true, rawMeta: {}
+          };
+          state.items.unshift(item);
+          state.tracksCache[uid] = matchedTracks;
+          renderAll();
+
+          if (pText) pText.textContent = `Done! Added ${matchedTracks.length}/${tracks.length} tracks to "${item.name}"${unmatched.length ? ` (${unmatched.length} unmatched — .txt downloaded)` : ''}.`;
+          if (unmatched.length) downloadUnmatchedTxt(item.name, unmatched);
+          showToast(`Imported ${matchedTracks.length}/${tracks.length} tracks to Spotify`, 'ok');
+        } catch (e) {
+          log(`ERROR: ${e.message}`);
+          if (pText) pText.textContent = `Import failed: ${e.message}`;
+          if (e.status === 403) showSpotify403Diagnostic('Spotify import', e);
+          else showToast('Spotify import failed: ' + e.message, 'err');
+        }
+        return;
+      }
+
       if (dest === 'clipboard') { addTracksToClipboard(tracks); switchView('clipboard'); }
       else {
         const uid = `local:imp:${Date.now()}`;
-        const item = { uid, id: uid, source: 'local', kind: 'playlist', name: file.name.replace(/\.[^.]+$/, ''), description: 'Imported file', cover: '', trackCount: tracks.length, totalDurationMs: calcTracksDurationMs(tracks), isPublic: false, ownerId: 'local', ownerName: 'Local Vault', writable: true, rawMeta: {} };
+        const item = { uid, id: uid, source: 'local', kind: 'playlist', name: plName, description: 'Imported file', cover: '', trackCount: tracks.length, totalDurationMs: calcTracksDurationMs(tracks), isPublic: false, ownerId: 'local', ownerName: 'Local Vault', writable: true, rawMeta: {} };
         state.items.unshift(item);
         state.tracksCache[uid] = tracks;
         saveLocalVault();
